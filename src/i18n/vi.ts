@@ -103,6 +103,7 @@ export const vi = {
   },
 
   main: {
+    adLabel: 'Quảng cáo',
     todayCollected: 'Hôm nay đã thu',
     ordersTap: (n: number) => `${groupDigits(n)} đơn · bấm để xem sổ`,
     pendingQueue: (n: number) => `${n} đơn tiền mặt chờ gửi`,
