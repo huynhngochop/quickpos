@@ -90,9 +90,9 @@ export default function TrangChinh() {
       maxWidth={640}
       footer={
         <>
-          {/* Bản miễn phí: một vùng quảng cáo cố định ngay trên nút Thu tiền; gói Pro và máy nhân viên không có quảng cáo */}
-          <AdBanner hidden={staff || !plan.status || plan.status.active} />
           <Button big label={vi.main.collect} onPress={() => router.push('/thu-tien')} style={{ minHeight: 88 }} />
+          {/* Bản miễn phí: quảng cáo cố định dưới cùng màn hình (app không có menu dưới); gói Pro và máy nhân viên không có */}
+          <AdBanner hidden={staff || !plan.status || plan.status.active} />
         </>
       }
     >

@@ -1,7 +1,8 @@
 /**
  * Một vùng quảng cáo Google (AdMob) ở trang chính, chỉ cho bản miễn phí.
- * Vị trí (29/11/2026, giống mọi app của chủ app): cố định ở đáy màn hình, ngay trên nút "Thu tiền", không cuộn theo nội dung.
- * Có nhãn "Quảng cáo" và khoảng trống ngăn với nút để người dùng không bấm nhầm (chính sách AdMob).
+ * Vị trí theo quy tắc chung cho mọi app của chủ app (29/11/2026): có thanh menu dưới thì banner nằm ngay trên thanh menu;
+ * không có thanh menu dưới (như QuickPOS) thì banner nằm dưới cùng màn hình. Luôn cố định, không cuộn theo nội dung.
+ * Ở đây banner nằm dưới nút "Thu tiền", có nhãn "Quảng cáo" và khoảng trống ngăn với nút để không bấm nhầm (chính sách AdMob).
  *
  * Không hiện khi:
  * - quán đang có gói Pro (kể cả dùng thử) hoặc đây là máy nhân viên (luôn thuộc gói Pro);
@@ -51,8 +52,8 @@ export function AdBanner({ hidden }: { hidden: boolean }) {
 
   if (hidden || !adsConfigured || !ready || noAd) return null;
   return (
-    // Cách nút "Thu tiền" bên dưới một khoảng rộng để khỏi bấm nhầm vào quảng cáo
-    <View style={{ alignItems: 'center', gap: space.xs, marginBottom: loaded ? space.lg : 0 }}>
+    // Cách nút "Thu tiền" bên trên một khoảng rộng để khỏi bấm nhầm vào quảng cáo
+    <View style={{ alignItems: 'center', gap: space.xs, marginTop: loaded ? space.md : 0 }}>
       {loaded ? (
         <Txt variant="small" tone="secondary">
           {vi.main.adLabel}
