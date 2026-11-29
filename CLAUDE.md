@@ -256,8 +256,9 @@ Tính theo chiều rộng/cao cửa sổ hiện tại (`useWindowDimensions`), k
     thì sửa COLUMNS / ROWS), PDF qua expo-print, Excel tự đóng gói (`src/lib/xlsx.ts`, `src/lib/zip.ts`, không thêm thư viện).
 - Hộp hỏi (`ConfirmSheet`): khi bấm "Có" làm màn đang mở đổi ngay (ví dụ xác nhận tiền về ở màn chờ tiền) thì dùng `inline`
   (câu hỏi nằm trong trang, không mở Modal). Modal vừa đóng / bị gỡ trên Android có thể chặn lần bấm kế tiếp.
-- **Quảng cáo** (19/11/2026, `src/features/ads/AdBanner.tsx`, thư viện `react-native-google-mobile-ads`): một vùng banner AdMob ở đầu
-  trang chính, chỉ bản miễn phí; gói Pro (cả dùng thử) và máy nhân viên không có quảng cáo. Chỉ quảng cáo không cá nhân hóa (không cần
+- **Quảng cáo** (19/11/2026, `src/features/ads/AdBanner.tsx`, thư viện `react-native-google-mobile-ads`): một vùng banner AdMob ở trang
+  chính, cố định ở đáy ngay trên nút "Thu tiền" (không cuộn theo nội dung, giống mọi app của chủ app — 29/11/2026), có nhãn "Quảng cáo"
+  và khoảng trống ngăn với nút; chỉ bản miễn phí; gói Pro (cả dùng thử) và máy nhân viên không có quảng cáo. Chỉ quảng cáo không cá nhân hóa (không cần
   hỏi quyền theo dõi trên iOS). Không đặt quảng cáo ở màn thu tiền / chờ tiền, không đặt sát nút bấm. Mã: secrets `ADMOB_*_APP_ID`,
   `EXPO_PUBLIC_ADMOB_BANNER_*`; thiếu mã vùng quảng cáo thì không hiện (bản QA). Mã ứng dụng nằm ở khóa
   `react-native-google-mobile-ads` gốc app.json (CI ghi đè bằng `scripts/set-admob-ids.mjs`); Kotlin 2.2 đặt trong

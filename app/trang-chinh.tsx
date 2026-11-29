@@ -89,11 +89,13 @@ export default function TrangChinh() {
     <Screen
       maxWidth={640}
       footer={
-        <Button big label={vi.main.collect} onPress={() => router.push('/thu-tien')} style={{ minHeight: 88 }} />
+        <>
+          {/* Bản miễn phí: một vùng quảng cáo cố định ngay trên nút Thu tiền; gói Pro và máy nhân viên không có quảng cáo */}
+          <AdBanner hidden={staff || !plan.status || plan.status.active} />
+          <Button big label={vi.main.collect} onPress={() => router.push('/thu-tien')} style={{ minHeight: 88 }} />
+        </>
       }
     >
-      {/* Bản miễn phí: một vùng quảng cáo trên cùng; gói Pro và máy nhân viên không có quảng cáo */}
-      <AdBanner hidden={staff || !plan.status || plan.status.active} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Txt variant="title">{name}</Txt>
