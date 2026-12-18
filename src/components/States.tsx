@@ -48,7 +48,8 @@ export function Empty({ text }: { text: string }) {
 /** Dải báo mất mạng ở đầu màn hình — chữ kèm màu, không chỉ màu. */
 export function OfflineBanner({ queued = 0 }: { queued?: number }) {
   const online = useNet((s) => s.online);
-  if (online) return null;
+  // Bản lưu trên máy / máy nhân viên trong Wi‑Fi không cần Internet: không báo "mất mạng" làm chủ quán lo
+  if (online || ENV.demo) return null;
   return (
     <Card tone="warn" style={{ padding: 12 }}>
       <Txt variant="bodyStrong" tone="warn">
