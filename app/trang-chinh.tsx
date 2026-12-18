@@ -12,6 +12,7 @@ import { useExpiringLots, useProducts } from '../src/features/shop/hooks';
 import { isLowStock } from '../src/features/shop/inventory';
 import { syncExpiryReminder } from '../src/features/notifications/expiryReminder';
 import { lastBackupAt } from '../src/lib/localStore';
+import { storageHealth } from '../src/lib/localEngine';
 import { isStaffDevice } from '../src/lib/supabase';
 import { usePlan } from '../src/features/plan/hooks';
 import { AdBanner } from '../src/features/ads/AdBanner';
@@ -77,6 +78,7 @@ export default function TrangChinh() {
     if (expiring.data) void syncExpiryReminder(expiring.data.length);
   }, [expiring.data]);
   // Lưu trên máy: nhắc sao lưu khi chưa từng sao lưu (-1) hoặc đã quá 7 ngày; null = không nhắc
+  const skipped = ENV.demo ? storageHealth().skipped : 0;
   const lastBackup = ENV.localOnly ? lastBackupAt() : null;
   const backupAge = lastBackup ? Math.floor((Date.now() - Date.parse(lastBackup)) / 86_400_000) : -1;
   const backupDays = !ENV.localOnly ? null : backupAge < 0 ? -1 : backupAge >= 7 ? backupAge : null;
@@ -192,6 +194,13 @@ export default function TrangChinh() {
       ) : null}
 
       {staff ? <StaffBanner /> : null}
+      {skipped > 0 ? (
+        <Card tone="danger">
+          <Txt tone="danger" variant="bodyStrong">
+            {vi.local.skippedRows(skipped)}
+          </Txt>
+        </Card>
+      ) : null}
       {/* Bản dùng thử / nhắc sao lưu: để cuối trang để các ô việc nằm gọn trong màn hình đầu tiên */}
       <DemoBanner />
       {backupDays !== null ? (

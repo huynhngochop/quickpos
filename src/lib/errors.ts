@@ -9,6 +9,7 @@ export type ErrorAction = 'relogin' | 'none' | 'new_order_id' | 'reload' | 'open
 const ACTIONS: Record<ErrorCode, ErrorAction> = {
   QP_UNAUTHENTICATED: 'relogin',
   QP_FORBIDDEN: 'none',
+  QP_STORAGE_FAILED: 'retry_later',
   QP_INVALID_INPUT: 'none',
   QP_INVALID_ITEMS: 'none',
   QP_ORDER_CONFLICT: 'new_order_id',

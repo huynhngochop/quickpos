@@ -20,7 +20,8 @@ const schema = z.object({
   taxCode: z
     .string()
     .transform((s) => s.replace(/\s/g, ''))
-    .pipe(z.string().regex(/^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/, vi.setup.taxInvalid)),
+    // Bản lưu trên máy: để trống được (người mới dùng thử chưa cần), nhập sau trong Cài đặt / khi làm thuế
+    .pipe(z.string().regex(ENV.localOnly ? /^$|^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/ : /^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/, vi.setup.taxInvalid)),
   address: z.string().trim().min(1, vi.setup.addressRequired).max(500),
 });
 type Form = z.input<typeof schema>;
@@ -67,7 +68,7 @@ export default function ThietLapQuan() {
       <Field
         control={control}
         name="taxCode"
-        label={vi.setup.taxCode}
+        label={ENV.localOnly ? vi.setup.taxCodeOptional : vi.setup.taxCode}
         hint={vi.setup.taxCodeHint}
         keyboardType="number-pad"
         error={formState.errors.taxCode?.message}

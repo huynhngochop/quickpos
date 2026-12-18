@@ -22,6 +22,8 @@ const entitlementKey = (businessId: string) => `quickpos.plan.store.${businessId
 /** Phần của expo-iap mà app dùng (viết hẹp lại để không phụ thuộc chi tiết kiểu của từng phiên bản thư viện) */
 interface IapPurchase {
   productId: string;
+  purchaseState?: 'pending' | 'purchased' | 'unknown';
+  isAcknowledgedAndroid?: boolean | null;
 }
 interface IapApi {
   initConnection(): Promise<boolean>;
@@ -31,6 +33,7 @@ interface IapApi {
     type: 'subs';
   }): Promise<unknown>;
   finishTransaction(p: { purchase: IapPurchase; isConsumable?: boolean }): Promise<unknown>;
+  getAvailablePurchases(): Promise<IapPurchase[]>;
   getActiveSubscriptions(ids?: string[]): Promise<{ productId: string; isActive: boolean; expirationDateIOS?: number | null }[]>;
   purchaseUpdatedListener(cb: (p: IapPurchase) => void): { remove(): void };
   purchaseErrorListener(cb: (e: { code?: string; message?: string }) => void): { remove(): void };
@@ -77,6 +80,7 @@ function rememberUntil(businessId: string, until: number | null) {
 export async function refreshStoreEntitlement(businessId: string): Promise<number | null> {
   if (!storeBillingEnabled || !businessId) return storeProUntil(businessId);
   if (!(await connect())) return storeProUntil(businessId);
+  await finishPendingPurchases();
   try {
     const subs = await iap.getActiveSubscriptions([ENV.proStoreSku]);
     const active = subs.find((s) => s.productId === ENV.proStoreSku && s.isActive);
@@ -89,6 +93,28 @@ export async function refreshStoreEntitlement(businessId: string): Promise<numbe
     return until;
   } catch {
     return storeProUntil(businessId);
+  }
+}
+
+/**
+ * Xác nhận các giao dịch đã trả tiền mà app chưa kịp xác nhận (app bị tắt / mất mạng giữa lúc mua).
+ * Google Play tự hoàn tiền giao dịch không được xác nhận trong 3 ngày → khách mất Pro dù đã trả. Chạy mỗi lần hỏi cửa hàng.
+ */
+async function finishPendingPurchases() {
+  try {
+    const list = await iap.getAvailablePurchases();
+    for (const p of list) {
+      if (p.productId !== ENV.proStoreSku) continue;
+      if (p.purchaseState && p.purchaseState !== 'purchased') continue; // còn chờ trả tiền (ví dụ trả tiền mặt ở cửa hàng)
+      if (Platform.OS === 'android' && p.isAcknowledgedAndroid) continue;
+      try {
+        await iap.finishTransaction({ purchase: p, isConsumable: false });
+      } catch {
+        /* lần sau thử lại */
+      }
+    }
+  } catch {
+    /* mất mạng: lần mở app sau */
   }
 }
 

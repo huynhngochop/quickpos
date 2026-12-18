@@ -7,6 +7,11 @@ import {
   type LanRequest, type LanResult, type LanRole, type LineConn,
 } from './protocol';
 
+/** Tối đa số kết nối cùng lúc (máy nhân viên thật thường dưới 10) */
+const MAX_CONNECTIONS = 32;
+/** Kết nối chưa ghép / chưa gửi lệnh hợp lệ (ví dụ chỉ dò mạng) đóng sau chừng này */
+const UNBOUND_TIMEOUT_MS = 15_000;
+
 export interface LanDevice {
   deviceId: string;
   name: string;
@@ -107,10 +112,25 @@ export class LanHost {
     return n;
   }
 
+  /** Mọi kết nối đang mở (kể cả chưa ghép / chỉ dò mạng) — để giới hạn số kết nối */
+  private openConns = new Set<LineConn>();
+
   /** Gắn một kết nối mới (từ máy chủ TCP) */
   attach(conn: LineConn) {
+    // Chặn làm ngập máy chủ quán: quá nhiều kết nối thì đóng ngay; kết nối chưa gửi lệnh hợp lệ thì đóng sau 15 giây
+    if (this.openConns.size >= MAX_CONNECTIONS) {
+      conn.close();
+      return;
+    }
+    this.openConns.add(conn);
     let deviceId: string | null = null;
+    const idle = setTimeout(() => {
+      if (!deviceId) conn.close();
+    }, UNBOUND_TIMEOUT_MS);
+    (idle as { unref?: () => void }).unref?.();
     conn.onClose(() => {
+      clearTimeout(idle);
+      this.openConns.delete(conn);
       if (deviceId) {
         this.live.get(deviceId)?.delete(conn);
         this.changed();
@@ -120,6 +140,7 @@ export class LanHost {
       void this.handle(conn, line, (id) => {
         if (deviceId === id) return;
         deviceId = id;
+        clearTimeout(idle);
         if (!this.live.has(id)) this.live.set(id, new Set());
         this.live.get(id)!.add(conn);
         this.changed();

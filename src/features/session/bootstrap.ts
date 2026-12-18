@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { getDeviceId } from '../../lib/device';
 import { toAppError } from '../../lib/errors';
 import { ENV } from '../../lib/env';
+import { retryLoad, storageHealth } from '../../lib/localEngine';
 import { useSession } from './store';
 import { acceptInvites, checkAppVersion, hasConsent, myMemberships, registerDevice } from './api';
 import { hasOwnerPin } from '../settings/pinStore';
@@ -51,6 +52,9 @@ export async function bootstrap(): Promise<Route> {
   } catch {
     /* mất mạng */
   }
+
+  // Bản lưu trên máy: kho đọc lỗi → báo lỗi + "Thử lại" (nạp lại kho), không cho vào chạy với dữ liệu trống
+  if (ENV.demo && storageHealth().failed && !retryLoad()) throw toAppError({ message: 'QP_STORAGE_FAILED' });
 
   // 2. Phiên đăng nhập (đọc từ máy, không cần mạng)
   const { data } = await supabase.auth.getSession();
