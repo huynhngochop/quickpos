@@ -3,10 +3,10 @@ import { toAppError } from './errors';
 import { ENV } from './env';
 
 /**
- * Bản lưu trên máy (và máy nhân viên nối máy chủ quán qua Wi‑Fi) KHÔNG cần Internet: mọi lệnh chạy ngay cả khi máy báo
+ * Bản lưu trên máy (cả máy nhân viên nối máy chủ quán qua Wi‑Fi) KHÔNG cần Internet: mọi lệnh chạy ngay cả khi máy báo
  * mất mạng. Để mặc định 'online' thì TanStack Query treo lệnh (nút quay mãi) khi điện thoại không có Internet.
  */
-const networkMode = ENV.demo ? ('always' as const) : ('online' as const);
+const networkMode = ENV.localOnly ? ('always' as const) : ('online' as const);
 
 export const queryClient = new QueryClient({
   defaultOptions: {

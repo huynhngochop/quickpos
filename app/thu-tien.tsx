@@ -43,7 +43,7 @@ export default function ThuTien() {
   const customer = useSale((s) => s.customer);
   const cartCount = useSale((s) => s.cart.reduce((n, l) => n + l.qty, 0));
   // Bản lưu trên máy tự tạo mã QR trên máy, không cần Internet (khách chuyển bằng mạng của khách)
-  const online = useNet((s) => s.online) || ENV.demo;
+  const online = useNet((s) => s.online) || ENV.localOnly;
   const account = useMainAccount(businessId);
   const queued = useQueue((s) => s.items.length);
   const [busy, setBusy] = useState(false);
