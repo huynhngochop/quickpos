@@ -144,7 +144,13 @@ appId: vn.quickpos.app
 - extendedWaitUntil:
     visible: "Đã nhận"
     timeout: 10000
+# Màn xanh "Đã nhận" (≥ 3 giây) phủ trên cùng: lần chạm đầu có thể chỉ đóng màn xanh → chạm lại nếu nút còn đó
 - tapOn: { id: "pay-new-sale" }
+- runFlow:
+    when:
+      visible: { id: "pay-new-sale" }
+    commands:
+      - tapOn: { id: "pay-new-sale" }
 - extendedWaitUntil:
     visible: "Khách cần trả"
     timeout: 10000
