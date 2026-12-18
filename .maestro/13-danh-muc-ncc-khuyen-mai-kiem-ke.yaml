@@ -119,13 +119,16 @@ appId: vn.quickpos.app
 - eraseText: 10
 - inputText: "3000"
 - runFlow: subflows/an-ban-phim.yaml
+# Nút nằm sát thanh tổng tiền ở đáy: cuộn cho hiện trọn rồi mới bấm; dòng ghi nợ hiện bên dưới nút
 - scrollUntilVisible:
     element:
       id: "purchase-pay-later"
+    visibilityPercentage: 100
+    centerElement: true
 - tapOn: { id: "purchase-pay-later" }
-- extendedWaitUntil:
-    visible: "Ghi nợ nhà cung cấp: 72.000 đ"
-    timeout: 5000
+- scrollUntilVisible:
+    element: "Ghi nợ nhà cung cấp: 72.000 đ"
+    timeout: 10000
 - takeScreenshot: "231-phieu-nhap-ghi-no"
 - tapOn: { id: "save-purchase" }
 - extendedWaitUntil:
