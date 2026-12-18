@@ -12,6 +12,7 @@ import { useExpiringLots, useProducts } from '../src/features/shop/hooks';
 import { isLowStock } from '../src/features/shop/inventory';
 import { syncExpiryReminder } from '../src/features/notifications/expiryReminder';
 import { lastBackupAt } from '../src/lib/localStore';
+import { storageHealth } from '../src/lib/localEngine';
 import { isStaffDevice } from '../src/lib/supabase';
 import { usePlan } from '../src/features/plan/hooks';
 import { AdBanner } from '../src/features/ads/AdBanner';
@@ -22,6 +23,7 @@ import { useSession, useBusinessId } from '../src/features/session/store';
 import { openOwnerScreen, useCanReview, useMainAccount } from '../src/features/session/hooks';
 import { useDayTotals } from '../src/features/journal/hooks';
 import { useReview } from '../src/features/review/hooks';
+import { useUnreconciledCount } from '../src/features/recon/hooks';
 import { useQueue } from '../src/features/offline/useQueue';
 import { formatVND } from '../src/lib/money';
 import { formatDayLong, monthStart, vnDay } from '../src/lib/time';
@@ -42,6 +44,8 @@ export default function TrangChinh() {
   const canReview = useCanReview();
   const review = useReview(businessId, canReview);
   const account = useMainAccount(businessId);
+  // Bản lưu trên máy: đơn chuyển khoản xác nhận tay trong 7 ngày chưa đối chiếu với app ngân hàng (chỉ chủ / quản lý)
+  const recon = useUnreconciledCount(businessId, canReview);
   const queue = useQueue((s) => s.items);
   const stuck = queue.filter((q) => q.status === 'STUCK').length;
   const debtors = useDebtors(businessId);
@@ -74,6 +78,7 @@ export default function TrangChinh() {
     if (expiring.data) void syncExpiryReminder(expiring.data.length);
   }, [expiring.data]);
   // Lưu trên máy: nhắc sao lưu khi chưa từng sao lưu (-1) hoặc đã quá 7 ngày; null = không nhắc
+  const skipped = ENV.demo ? storageHealth().skipped : 0;
   const lastBackup = ENV.localOnly ? lastBackupAt() : null;
   const backupAge = lastBackup ? Math.floor((Date.now() - Date.parse(lastBackup)) / 86_400_000) : -1;
   const backupDays = !ENV.localOnly ? null : backupAge < 0 ? -1 : backupAge >= 7 ? backupAge : null;
@@ -89,11 +94,14 @@ export default function TrangChinh() {
     <Screen
       maxWidth={640}
       footer={
-        <Button big label={vi.main.collect} onPress={() => router.push('/thu-tien')} style={{ minHeight: 88 }} />
+        <View>
+          <Button big label={vi.main.collect} onPress={() => router.push('/thu-tien')} style={{ minHeight: 88 }} />
+          {/* Bản miễn phí: banner cố định sát đáy màn hình, dưới nút Thu tiền (không cuộn theo nội dung);
+              gói Pro và máy nhân viên không có quảng cáo */}
+          <AdBanner hidden={staff || !plan.status || plan.status.active} />
+        </View>
       }
     >
-      {/* Bản miễn phí: một vùng quảng cáo trên cùng; gói Pro và máy nhân viên không có quảng cáo */}
-      <AdBanner hidden={staff || !plan.status || plan.status.active} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Txt variant="title">{name}</Txt>
@@ -136,6 +144,19 @@ export default function TrangChinh() {
         </Card>
       ) : null}
 
+      {recon.data ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={vi.local.reconMain(recon.data)} onPress={() => openOwnerScreen('/doi-soat')}>
+          <Card tone="warn" style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Txt tone="warn" variant="bodyStrong" style={{ flex: 1 }}>
+              {vi.local.reconMain(recon.data)}
+            </Txt>
+            <Txt variant="heading" tone="warn">
+              ›
+            </Txt>
+          </Card>
+        </Pressable>
+      ) : null}
+
       {canReview && review.count > 0 ? (
         <Pressable accessibilityRole="button" accessibilityLabel={vi.main.needReview(review.count)} onPress={() => openOwnerScreen('/xem-lai')}>
           <Card tone="warn" style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -173,6 +194,13 @@ export default function TrangChinh() {
       ) : null}
 
       {staff ? <StaffBanner /> : null}
+      {skipped > 0 ? (
+        <Card tone="danger">
+          <Txt tone="danger" variant="bodyStrong">
+            {vi.local.skippedRows(skipped)}
+          </Txt>
+        </Card>
+      ) : null}
       {/* Bản dùng thử / nhắc sao lưu: để cuối trang để các ô việc nằm gọn trong màn hình đầu tiên */}
       <DemoBanner />
       {backupDays !== null ? (

@@ -21,6 +21,7 @@ import { toAppError } from '../src/lib/errors';
 import { capitalize, formatVND, readVND } from '../src/lib/money';
 import { layoutFor } from '../src/theme/layout';
 import { colors, space } from '../src/theme/tokens';
+import { ENV } from '../src/lib/env';
 import { vi } from '../src/i18n/vi';
 
 /**
@@ -41,7 +42,8 @@ export default function ThuTien() {
   const amount = useAmount();
   const customer = useSale((s) => s.customer);
   const cartCount = useSale((s) => s.cart.reduce((n, l) => n + l.qty, 0));
-  const online = useNet((s) => s.online);
+  // Bản lưu trên máy tự tạo mã QR trên máy, không cần Internet (khách chuyển bằng mạng của khách)
+  const online = useNet((s) => s.online) || ENV.localOnly;
   const account = useMainAccount(businessId);
   const queued = useQueue((s) => s.items.length);
   const [busy, setBusy] = useState(false);

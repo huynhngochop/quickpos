@@ -42,7 +42,8 @@ test('mốc lưu trữ: giữ đủ 13 tháng tính cả tháng này', () => {
 
 test('đơn cũ hơn 13 tháng chuyển vào kho lưu trữ: bộ nhớ nhẹ, vẫn xem lại được, báo cáo đủ số, sao lưu đủ', async () => {
   setSampleMode(false);
-  mock.timers.enable({ apis: ['setTimeout'] });
+  // Ghim đồng hồ ở 07/11/2026: mốc lưu trữ tính theo ngày hiện tại, để giờ thật thì test sai dần theo tháng
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-11-07T05:00:00Z') });
   const tick = async (ms: number) => {
     mock.timers.tick(ms);
     await new Promise((r) => setImmediate(r));

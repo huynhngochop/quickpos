@@ -205,11 +205,21 @@ Tính theo chiều rộng/cao cửa sổ hiện tại (`useWindowDimensions`), k
 
 ## Chế độ lưu trên máy (chưa có máy chủ — quyết định 07/11/2026)
 
-- Bản phát hành hiện chưa nối Supabase: build với `EXPO_PUBLIC_DEMO_SAMPLE=0`, dữ liệu thật nằm trong SQLite của app
-  (`src/lib/localEngine.ts` + `src/lib/localStore.ts`), còn nguyên khi đăng xuất / cập nhật app. Đăng xuất KHÔNG xóa dữ liệu.
+- Bản phát hành hiện chưa nối Supabase: dữ liệu thật nằm trong SQLite của app (`src/lib/localEngine.ts` + `src/lib/localStore.ts`),
+  còn nguyên khi đăng xuất / cập nhật app. Đăng xuất KHÔNG xóa dữ liệu. **Dữ liệu mẫu chỉ bật khi ghi rõ `EXPO_PUBLIC_DEMO_SAMPLE=1`**
+  (QA); thiếu biến = bản thật (máy build của EAS không nhận env của GitHub — sửa 18/12/2026, trước đó thiếu biến là bật mẫu và tự
+  báo "Đã nhận tiền"). `scripts/check-release-env.mjs` chặn bản phát hành sai cấu hình; `scripts/set-eas-env.mjs` ghi biến vào eas.json.
+- Vào app: KHÔNG số điện thoại / mã xác nhận (không có máy chủ để gửi mã — trước 18/12/2026 là mã giả nhận 6 số bất kỳ).
+  Màn chào một nút "Bắt đầu" (`auth.signInLocal`), màn của chủ quán có PIN. Không bắt nhập mã số thuế khi tạo quán.
+- Hóa đơn điện tử: ẩn hẳn ở bản lưu trên máy (`ENV.einvoice`); hóa đơn mẫu (`DEMO`, mã "DEMO0") chỉ có ở bản dữ liệu mẫu.
+- Chuyển khoản xác nhận tay coi như đã nhận đủ → chủ quán đối chiếu ở **Đối soát chuyển khoản** (`app/doi-soat.tsx`, sau PIN,
+  `list_manual_transfers_v1` / `mark_transfer_reconciled_v1`); trang chính nhắc khi 7 ngày qua còn đơn chưa đối chiếu.
+- Kho đọc lỗi: chặn mọi lệnh ghi (`QP_STORAGE_FAILED`), cổng vào báo lỗi + "Thử lại"; dòng hỏng lẻ bỏ qua và báo ở trang chính.
+- Thư viện khóa bằng `package-lock.json`, `npm run setup` = `npm ci` (`setup.sh --update` để nâng có chủ đích).
 - Chỉ ở chế độ này chủ quán được tự nhập tài khoản nhận tiền (`set_local_payment_account_v1`) và xác nhận chuyển khoản bằng tay;
   quy tắc "không cho gõ số tài khoản" vẫn áp dụng cho bản có máy chủ.
 - Sao lưu / khôi phục bằng file qua bảng chia sẻ (Cài đặt → Sao lưu và khôi phục; bước tạo quán có liên kết khôi phục).
+  Mật khẩu cho file là tùy chọn (`src/features/backup/crypto.ts`, PBKDF2-SHA512 + secretbox); file tạm xóa sau khi chia sẻ.
   Trang chính nhắc sao lưu khi chưa từng sao lưu hoặc quá 7 ngày.
 - KHÔNG đồng bộ nhiều máy qua mail (ghi đè nhau, mất đơn).
 - **Gói** (chốt 07/11/2026, cập nhật 22/11/2026): Miễn phí = một cửa hàng, một máy, chủ tự bán, có quảng cáo Google.
@@ -239,6 +249,9 @@ Tính theo chiều rộng/cao cửa sổ hiện tại (`useWindowDimensions`), k
     không chuyển. Bản ghi đã lưu trữ chỉ đọc. Chuyển dòng đi lưu trữ không qua Proxy (không ghi lại cả bảng); cột `n` tăng dần theo
     `nextN`, không theo vị trí mảng.
 - **Máy chủ quán chạy nền (Android)**: module trong `modules/qp-foreground` (dịch vụ foreground `connectedDevice`, thông báo cố định).
+  Mã Kotlin nằm ở `modules/qp-foreground/android/` (trước 18/12/2026 bị `.gitignore` dòng `android/` bỏ sót — nay chỉ bỏ `/android/` gốc).
+  Máy nhân viên chỉ đọc được bảng app cần (`LAN_READABLE`), của quán mình; tiền về / đối soát chỉ chủ, quản lý, kế toán; tối đa 32 kết nối,
+  kết nối chưa ghép đóng sau 15 giây.
   Chỉ giữ CPU + Wi‑Fi thức khi có máy nhân viên đang nối; vuốt tắt app thì dịch vụ dừng. Giữ màn hình sáng là tùy chọn (mặc định tắt).
 - **Hàng hóa nâng cao (migration 9, 08/11/2026)** — `docs/api.md` mục 10:
   - Danh mục là bảng riêng (`product_categories`, `products.category_id`); `products.category` chỉ là tên để hiện nhanh.
@@ -256,8 +269,9 @@ Tính theo chiều rộng/cao cửa sổ hiện tại (`useWindowDimensions`), k
     thì sửa COLUMNS / ROWS), PDF qua expo-print, Excel tự đóng gói (`src/lib/xlsx.ts`, `src/lib/zip.ts`, không thêm thư viện).
 - Hộp hỏi (`ConfirmSheet`): khi bấm "Có" làm màn đang mở đổi ngay (ví dụ xác nhận tiền về ở màn chờ tiền) thì dùng `inline`
   (câu hỏi nằm trong trang, không mở Modal). Modal vừa đóng / bị gỡ trên Android có thể chặn lần bấm kế tiếp.
-- **Quảng cáo** (19/11/2026, `src/features/ads/AdBanner.tsx`, thư viện `react-native-google-mobile-ads`): một vùng banner AdMob ở đầu
-  trang chính, chỉ bản miễn phí; gói Pro (cả dùng thử) và máy nhân viên không có quảng cáo. Chỉ quảng cáo không cá nhân hóa (không cần
+- **Quảng cáo** (19/11/2026, dời 18/12/2026, `src/features/ads/AdBanner.tsx`, thư viện `react-native-google-mobile-ads`): một banner AdMob
+  CỐ ĐỊNH sát đáy trang chính, dưới nút "Thu tiền" (không cuộn theo nội dung; quy tắc mọi app: có menu đáy thì ngay trên menu, không
+  có thì sát đáy), giữ sẵn chỗ trong lúc tải để nút không bị đẩy; chỉ bản miễn phí; gói Pro (cả dùng thử) và máy nhân viên không có quảng cáo. Chỉ quảng cáo không cá nhân hóa (không cần
   hỏi quyền theo dõi trên iOS). Không đặt quảng cáo ở màn thu tiền / chờ tiền, không đặt sát nút bấm. Mã: secrets `ADMOB_*_APP_ID`,
   `EXPO_PUBLIC_ADMOB_BANNER_*`; thiếu mã vùng quảng cáo thì không hiện (bản QA). Mã ứng dụng nằm ở khóa
   `react-native-google-mobile-ads` gốc app.json (CI ghi đè bằng `scripts/set-admob-ids.mjs`); Kotlin 2.2 đặt trong

@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Máy chủ quán (gói Pro): giữ app sống khi tắt màn hình để máy nhân viên trong Wi‑Fi gửi đơn được -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- Android 14+: dịch vụ loại connectedDevice cần một quyền nối thiết bị; quyền Wi‑Fi này là quyền thường, không hỏi người dùng -->
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <application>
+    <service
+      android:name="expo.modules.qpforeground.QpForegroundService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice"
+      android:stopWithTask="true" />
+  </application>
+</manifest>

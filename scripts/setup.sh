@@ -1,8 +1,23 @@
 #!/usr/bin/env bash
-# Cài thư viện cho QuickPOS. Thư viện của Expo cài qua `expo install` để lấy đúng phiên bản khớp SDK 57.
-# Chạy một lần sau khi clone: npm run setup
+# Cài thư viện cho QuickPOS.
+#   npm run setup            → cài ĐÚNG phiên bản đã khóa trong package-lock.json (npm ci). CI và mọi bản build dùng cách này,
+#                              để bản lên cửa hàng giống hệt bản đã QA.
+#   bash scripts/setup.sh --update
+#                            → nâng thư viện lên bản mới khớp SDK 57 (expo install), ghi lại package-lock.json.
+#                              Chỉ chạy có chủ đích, rồi chạy test + QA và commit lockfile mới.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+if [[ "${1:-}" != "--update" ]]; then
+  if [[ ! -f package-lock.json ]]; then
+    echo "Thiếu package-lock.json — chạy: bash scripts/setup.sh --update" >&2
+    exit 1
+  fi
+  npm ci --no-audit --no-fund
+  echo
+  echo "Xong. Tạo file .env từ .env.example rồi chạy: npx expo run:android"
+  exit 0
+fi
 
 npm install expo@~57.0.0
 
@@ -31,5 +46,4 @@ npx expo install --fix
 npx expo-doctor@latest || true
 
 echo
-echo "Xong. Tạo file .env từ .env.example rồi chạy: npx expo run:android"
-echo "(Báo tiền bằng thông báo đẩy cần bản build thật — Expo Go không đủ.)"
+echo "Đã nâng thư viện. Chạy npx tsc --noEmit, npm test, QA rồi commit package.json + package-lock.json."

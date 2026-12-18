@@ -188,8 +188,13 @@ mất khi gỡ app / xóa dữ liệu app → sao lưu ra file.
 
 | Biến build | Kiểu chạy |
 | --- | --- |
-| `EXPO_PUBLIC_DEMO_SAMPLE=0` (bản phát hành) | Quán trống, không giả lập khách chuyển khoản; xác nhận chuyển khoản bằng tay (`confirm_transfer_manually_v1`, coi như đã nhận đủ) |
-| khác `0` (QA, xem thử) | Dữ liệu mẫu, tài khoản ngân hàng giả, giả lập khách chuyển khoản sau `EXPO_PUBLIC_DEMO_PAY_MS` |
+| không đặt / khác `1` (bản phát hành, mặc định) | Quán trống, không giả lập khách chuyển khoản; xác nhận chuyển khoản bằng tay (`confirm_transfer_manually_v1`, coi như đã nhận đủ); không hóa đơn điện tử |
+| `EXPO_PUBLIC_DEMO_SAMPLE=1` (QA, xem thử) | Dữ liệu mẫu, tài khoản ngân hàng giả, giả lập khách chuyển khoản sau `EXPO_PUBLIC_DEMO_PAY_MS`, hóa đơn mẫu (`DEMO`) |
+
+Vào app (bản phát hành): không số điện thoại / mã xác nhận. `supabase.auth.signInLocal()` (chỉ có ở bộ máy trên máy) vào bằng
+chủ quán đang có trên máy (giữ dữ liệu của bản cũ từng đăng nhập bằng số điện thoại), máy mới thì `local-owner`.
+Kho SQLite đọc lỗi: mọi lệnh trả `QP_STORAGE_FAILED`, không ghi gì xuống máy cho tới khi nạp lại được (`retryLoad()`);
+dòng hỏng lẻ bị bỏ qua và đếm (`storageHealth().skipped`).
 
 Chỉ có ở chế độ này (KHÔNG có trên máy chủ — bản có máy chủ lấy tài khoản qua cổng thanh toán, xem CLAUDE.md):
 
@@ -197,10 +202,15 @@ Chỉ có ở chế độ này (KHÔNG có trên máy chủ — bản có máy c
 | --- | --- | --- | --- | --- |
 | `set_local_payment_account_v1` | OWNER | `p_business_id`, `p_bank_bin` (6 số NAPAS), `p_account_no` (4–19 chữ/số), `p_account_name` (2–50 ký tự, viết hoa không dấu) | `{ bank_bin, account_no }`; tài khoản cũ thôi dùng | `QP_FORBIDDEN`, `QP_INVALID_INPUT` |
 | `functions.invoke('qr-for-order')` | — | như mục 3 | QR theo tài khoản đang dùng của quán | `QP_NO_PAYMENT_ACCOUNT` khi chưa nhập tài khoản |
+| `list_manual_transfers_v1` | OWNER, MANAGER | `p_business_id`, `p_day` (`YYYY-MM-DD` giờ VN) | `[{ id, order_code, total_amount, sold_at, manual_confirmed_at, confirmed_by_owner, confirmed_by_name, reconciled_at }]` — đơn chuyển khoản xác nhận tay trong ngày | `QP_FORBIDDEN` |
+| `count_unreconciled_transfers_v1` | OWNER, MANAGER (người khác nhận 0) | `p_business_id`, `p_days` (1–62, mặc định 7) | số đơn xác nhận tay chưa đối chiếu | — |
+| `mark_transfer_reconciled_v1` | OWNER, MANAGER | `p_order_id` | `{ id, reconciled_at }`; ghi `orders.manual_reconciled_at/_by` (gọi lại vẫn an toàn) | `QP_FORBIDDEN`, `QP_NOT_FOUND`, `QP_ORDER_NOT_CONFIRMABLE` (đơn không xác nhận tay) |
 
 Sao lưu / khôi phục (`src/features/backup/`): file JSON `{ app: 'QuickPOS', kind: 'backup', version: 1, created_at,
 business_id, business_name, orders, tables }` gồm mọi bảng của một quán; gửi qua bảng chia sẻ của máy (Gmail, Zalo,
-Drive). Khôi phục thay toàn bộ dữ liệu trên máy; người đang đăng nhập thành chủ quán, nhân viên máy cũ bỏ đi.
+Drive). Có mật khẩu (tùy chọn, ≥ 6 ký tự) thì file là `{ app: 'QuickPOS', kind: 'backup-locked', version: 1, created_at,
+business_name, kdf: 'pbkdf2-sha512', iter, salt, nonce, box }`: khóa = PBKDF2-HMAC-SHA512(mật khẩu, salt), `box` =
+`nacl.secretbox` của file thường (`src/features/backup/crypto.ts`). Khôi phục thay toàn bộ dữ liệu trên máy; người đang đăng nhập thành chủ quán, nhân viên máy cũ bỏ đi.
 Nhiều máy / nhân viên trên nhiều máy cần bản có máy chủ (gói Premium, chưa làm).
 
 Kho lưu trữ: đơn cũ hơn 13 tháng (tính cả tháng này) cùng `order_items`, `payment_events`, `stock_movements`, `loyalty_events`

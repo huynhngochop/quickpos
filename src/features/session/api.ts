@@ -23,6 +23,15 @@ export async function sendOtp(phoneE164: string): Promise<void> {
   if (error) throw toAppError(error);
 }
 
+/** Bản lưu trên máy: vào thẳng không cần số điện thoại (src/lib/localEngine.ts signInLocal). */
+export async function signInLocalOwner(): Promise<string> {
+  const auth = supabase.auth as unknown as { signInLocal?: () => Promise<{ data: { user: { id: string } | null }; error: unknown }> };
+  if (!auth.signInLocal) throw toAppError({ message: 'QP_UNAUTHENTICATED' });
+  const { data, error } = await auth.signInLocal();
+  if (error || !data.user) throw toAppError(error ?? { message: 'QP_UNAUTHENTICATED' });
+  return data.user.id;
+}
+
 export async function verifyOtp(phoneE164: string, token: string): Promise<string> {
   const { data, error } = await supabase.auth.verifyOtp({ phone: phoneE164, token, type: 'sms' });
   if (error || !data.user) throw toAppError(error ?? { message: 'QP_UNAUTHENTICATED' });

@@ -153,12 +153,14 @@ export default function CaiDat() {
       </Card>
 
       <Card style={{ gap: 0, padding: 0 }}>
-        <Row>
-          <Txt variant="bodyStrong">{vi.settings.einvoice}</Txt>
-          <Txt variant="small" tone="secondary">
-            {vi.settings.einvoiceSoon}
-          </Txt>
-        </Row>
+        {ENV.einvoice ? (
+          <Row>
+            <Txt variant="bodyStrong">{vi.settings.einvoice}</Txt>
+            <Txt variant="small" tone="secondary">
+              {vi.settings.einvoiceSoon}
+            </Txt>
+          </Row>
+        ) : null}
         <LinkRow label={vi.common.callSupport} sub={ENV.supportPhone} onPress={callSupport} last />
       </Card>
 

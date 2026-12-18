@@ -2,14 +2,14 @@ appId: vn.quickpos.app
 ---
 # Bản phát hành chưa có máy chủ (EXPO_PUBLIC_DEMO_SAMPLE=0): dữ liệu thật lưu trên máy.
 # Quán trống → tự nhập tài khoản nhận tiền → bán QR, xác nhận tay → tắt app mở lại vẫn còn → đăng xuất,
-# đăng nhập lại vẫn còn → màn sao lưu. Chạy trên máy riêng (android-local), không chạy chung các luồng dữ liệu mẫu.
+# vào lại vẫn còn → màn sao lưu. Chạy trên máy riêng (android-local), không chạy chung các luồng dữ liệu mẫu.
 - launchApp:
     clearState: true
 - runFlow: subflows/dismiss-system-dialogs.yaml
 
-# Gói Pro — lối vào máy nhân viên ở màn đăng nhập; mã sai thì báo bằng chữ
+# Gói Pro — lối vào máy nhân viên ở màn chào; mã sai thì báo bằng chữ
 - extendedWaitUntil:
-    visible: "Nhập số điện thoại của quán"
+    visible: "Bán hàng, thu tiền QR, ghi sổ"
     timeout: 30000
 - scrollUntilVisible:
     element: "Máy nhân viên: nối vào máy chủ quán"
@@ -29,10 +29,15 @@ appId: vn.quickpos.app
     element: "Quay lại"
     direction: UP
 - tapOn: "Quay lại"
-- runFlow: subflows/login.yaml
+- runFlow: subflows/local-start.yaml
 - extendedWaitUntil:
     visible: "QuickPOS dùng thông tin của quán thế nào"
     timeout: 15000
+# Bản lưu trên máy có 4 mục (thêm mục quảng cáo): ô đồng ý nằm dưới màn hình đầu
+- takeScreenshot: "02-dong-y-luu-tren-may"
+- scrollUntilVisible:
+    element: "Tôi đã đọc và đồng ý"
+    visibilityPercentage: 100
 - tapOn: "Tôi đã đọc và đồng ý"
 - tapOn: "Đồng ý và tiếp tục"
 
@@ -139,7 +144,13 @@ appId: vn.quickpos.app
 - extendedWaitUntil:
     visible: "Đã nhận"
     timeout: 10000
+# Màn xanh "Đã nhận" (≥ 3 giây) phủ trên cùng: lần chạm đầu có thể chỉ đóng màn xanh → chạm lại nếu nút còn đó
 - tapOn: { id: "pay-new-sale" }
+- runFlow:
+    when:
+      visible: { id: "pay-new-sale" }
+    commands:
+      - tapOn: { id: "pay-new-sale" }
 - extendedWaitUntil:
     visible: "Khách cần trả"
     timeout: 10000
@@ -159,7 +170,7 @@ appId: vn.quickpos.app
 - assertVisible: ".*25.000 đ.*"
 - takeScreenshot: "205-mo-lai-van-con"
 
-# Đăng xuất rồi đăng nhập lại cùng số: vẫn còn dữ liệu
+# Đăng xuất rồi bấm Bắt đầu lại: vẫn còn dữ liệu
 - tapOn: { id: "main-settings" }
 - runFlow:
     when:
@@ -172,10 +183,18 @@ appId: vn.quickpos.app
 - assertVisible: "Đổi tài khoản nhận tiền"
 - tapOn: "Sao lưu và khôi phục"
 - extendedWaitUntil:
-    visible: "Sao lưu ngay"
+    visible: "Sao lưu và khôi phục"
     timeout: 10000
-- assertVisible: "Khôi phục từ file sao lưu"
+# Ô mật khẩu (tùy chọn) nằm trên nút: để trống, cuộn tới nút
+- scrollUntilVisible:
+    element: "Mật khẩu cho file.*"
 - takeScreenshot: "206-sao-luu"
+- scrollUntilVisible:
+    element: "Khôi phục từ file sao lưu"
+- scrollUntilVisible:
+    element: "Sao lưu ngay"
+    direction: UP
+    visibilityPercentage: 100
 - tapOn: "Sao lưu ngay"
 # Bảng chia sẻ của Android (Gmail, Zalo, Drive…) hiện ra: chụp lại rồi đóng
 - waitForAnimationToEnd:
@@ -191,11 +210,14 @@ appId: vn.quickpos.app
     element: "Đăng xuất khỏi máy này"
     visibilityPercentage: 100
 - tapOn: "Đăng xuất khỏi máy này"
-- runFlow: subflows/login.yaml
+- runFlow: subflows/local-start.yaml
 - runFlow:
     when:
       visible: "QuickPOS dùng thông tin của quán thế nào"
     commands:
+      - scrollUntilVisible:
+          element: "Tôi đã đọc và đồng ý"
+          visibilityPercentage: 100
       - tapOn: "Tôi đã đọc và đồng ý"
       - tapOn: "Đồng ý và tiếp tục"
 - runFlow:
@@ -250,6 +272,11 @@ appId: vn.quickpos.app
 - takeScreenshot: "211-ma-ghep-may"
 - scrollUntilVisible:
     element: "Mã quán của bạn: .*"
+# Ô nhập mã kích hoạt nằm dưới phần hướng dẫn chuyển khoản
+- scrollUntilVisible:
+    element:
+      id: "license-code"
+    visibilityPercentage: 100
 - tapOn: { id: "license-code" }
 - inputText: "QP-khongdungmanay"
 - hideKeyboard

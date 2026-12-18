@@ -23,11 +23,23 @@ export async function saveOwnerPin(pin: string): Promise<void> {
   await SecureStore.setItem(GUARD_KEY, JSON.stringify(initialGuard));
 }
 
+/**
+ * Khóa nhập sai tính thêm theo đồng hồ đơn điệu trong phiên (performance.now không đổi khi chỉnh giờ máy):
+ * vặn giờ điện thoại tới trước không mở khóa sớm được. Tắt hẳn app thì còn khóa theo giờ đã lưu.
+ */
+let sessionLock: { untilMono: number } | null = null;
+const mono = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0);
+
 export async function verifyOwnerPin(pin: string): Promise<PinCheck> {
   const record = await readJson<PinRecord>(PIN_KEY);
   if (!record) return { ok: true, guard: initialGuard };   // chưa đặt PIN (máy thu ngân) — màn gọi tự xử lý
   const guard = (await readJson<PinGuardState>(GUARD_KEY)) ?? initialGuard;
+  if (sessionLock && mono() < sessionLock.untilMono) {
+    return { ok: false, reason: 'locked', retryInSec: Math.ceil((sessionLock.untilMono - mono()) / 1000), guard };
+  }
   const r = await checkPin(pin, record, guard, sha256, Date.now());
+  if (!r.ok && r.reason === 'locked') sessionLock = { untilMono: mono() + r.retryInSec * 1000 };
+  else if (r.ok) sessionLock = null;
   await SecureStore.setItem(GUARD_KEY, JSON.stringify(r.guard));
   return r;
 }

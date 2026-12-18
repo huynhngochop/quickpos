@@ -4,9 +4,9 @@
  * EXPO_PUBLIC_SUPABASE_URL / ANON_KEY.
  *
  * Hai kiểu chạy:
- *  - Dữ liệu mẫu (EXPO_PUBLIC_DEMO_SAMPLE khác "0", dùng cho QA/xem thử): quán mới có sẵn đơn, hàng, sổ nợ mẫu,
+ *  - Dữ liệu mẫu (chỉ khi EXPO_PUBLIC_DEMO_SAMPLE=1, dùng cho QA/xem thử): quán mới có sẵn đơn, hàng, sổ nợ mẫu,
  *    tài khoản ngân hàng giả, và giả lập "khách chuyển khoản" sau khi hiện mã QR.
- *  - Lưu trên máy (EXPO_PUBLIC_DEMO_SAMPLE=0, bản phát hành chưa có máy chủ): quán trống, chủ quán tự nhập
+ *  - Lưu trên máy (mặc định, mọi giá trị khác "1" — bản phát hành chưa có máy chủ): quán trống, chủ quán tự nhập
  *    tài khoản nhận tiền, tiền chuyển khoản xác nhận bằng tay ("Tôi đã thấy tiền về").
  * Cả hai đều lưu dữ liệu xuống máy (attachStorage) để đăng xuất / tắt app / cập nhật app không mất,
  * và sao lưu / khôi phục bằng file (exportBackup / restoreBackup).
@@ -23,8 +23,11 @@ const DEMO_BIN = '970422';
 const DEMO_ACCOUNT = '0903456789';
 // Bản kiểm thử tự động đặt dài hơn để kịp thử "xác nhận tay" và "hủy đơn" trước khi khách "chuyển"
 const CUSTOMER_PAYS_AFTER_MS = Number(process.env.EXPO_PUBLIC_DEMO_PAY_MS ?? 12000) || 12000;
-/** Có dữ liệu mẫu + giả lập khách chuyển khoản. Bản phát hành chưa có máy chủ đặt EXPO_PUBLIC_DEMO_SAMPLE=0. */
-let SAMPLE = process.env.EXPO_PUBLIC_DEMO_SAMPLE !== '0';
+/**
+ * Có dữ liệu mẫu + giả lập khách chuyển khoản. Chỉ bật khi ghi rõ EXPO_PUBLIC_DEMO_SAMPLE=1 (QA): thiếu biến = bản thật,
+ * để bản build quên đặt biến không bao giờ tự báo "Đã nhận tiền" khi khách chưa chuyển.
+ */
+let SAMPLE = process.env.EXPO_PUBLIC_DEMO_SAMPLE === '1';
 export const isSampleMode = () => SAMPLE;
 /** Chỉ cho test: đổi kiểu chạy. */
 export function setSampleMode(on: boolean) {
@@ -365,6 +368,21 @@ const SNAPSHOT_VERSION = 1;
 let storage: LocalStorageAdapter | null = null;
 let rowStore: RowStoreAdapter | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * Nạp kho lỗi (SQLite đọc lỗi, hết bộ nhớ…): KHÔNG ghi gì xuống máy và từ chối mọi lệnh cho tới khi nạp lại được,
+ * để phiên chạy với dữ liệu trống không bao giờ ghi đè / thay bảng của kho thật. Dòng hỏng lẻ thì bỏ qua và đếm.
+ */
+let loadFailed = false;
+let skippedRows = 0;
+/** Tình trạng kho trên máy: failed = không nạp được (chặn ghi), skipped = số dòng hỏng đã bỏ qua */
+export function storageHealth(): { failed: boolean; skipped: number } {
+  return { failed: loadFailed, skipped: skippedRows };
+}
+/** Thử nạp lại kho (nút "Thử lại" ở màn báo lỗi) */
+export function retryLoad(): boolean {
+  if (rowStore) attachRowStore(rowStore);
+  return !loadFailed;
+}
 
 function snapshot(): string {
   return JSON.stringify({ v: SNAPSHOT_VERSION, user, db });
@@ -398,6 +416,8 @@ export function attachStorage(s: LocalStorageAdapter) {
 export function attachRowStore(rs: RowStoreAdapter) {
   rowStore = rs;
   storage = null;
+  loadFailed = false;
+  skippedRows = 0;
   try {
     const rows = rs.loadRows();
     if (rows.length === 0) {
@@ -416,7 +436,15 @@ export function attachRowStore(rs: RowStoreAdapter) {
       const byTable: Record<string, Row[]> = {};
       const ns: Record<string, number[]> = {};
       for (const r of rows) {
-        (byTable[r.t] ??= []).push(JSON.parse(r.j));
+        let row: Row;
+        try {
+          row = JSON.parse(r.j) as Row;
+        } catch {
+          // Một dòng hỏng không được làm mất cả kho: bỏ qua dòng đó (vẫn nằm nguyên trong SQLite nếu bảng có id)
+          skippedRows++;
+          continue;
+        }
+        (byTable[r.t] ??= []).push(row);
         (ns[r.t] ??= []).push(r.n);
       }
       applyTables(byTable);
@@ -433,15 +461,17 @@ export function attachRowStore(rs: RowStoreAdapter) {
       if (m?.arc) archiveInfo = { ...archiveInfo, ...m.arc };
       migrateCategories();
     }
-  } catch {
-    // Kho lỗi: chạy với dữ liệu trống trong phiên này, không ghi đè kho cũ cho tới lần ghi kế tiếp
+  } catch (e) {
+    // Kho lỗi: không chạy tiếp với dữ liệu trống (lần ghi đầu tiên sẽ thay cả bảng của kho thật). Chặn ghi + báo lỗi.
+    loadFailed = true;
+    console.error('[localEngine] nạp kho lỗi', e);
   }
   dirtyTables.clear();
   dirtyRows.clear();
 }
 
 function writeRows(archive?: ArchiveRow[]) {
-  if (!rowStore) return;
+  if (!rowStore || loadFailed) return;
   const replace = [...dirtyTables].map((t) => {
     const a = db[t] ?? [];
     a.forEach((r, i) => rowIndex.set(r, i));
@@ -690,6 +720,15 @@ export function restoreBackup(f: BackupFile): { businessId: string } {
 
 // ---------------- Máy chủ quán (gói Pro) ----------------
 const READ_METHODS = new Set(['select', 'eq', 'is', 'in', 'gte', 'lte', 'lt', 'gt', 'order', 'limit', 'single', 'maybeSingle']);
+/** Bảng / view máy nhân viên được đọc qua Wi‑Fi (những gì app đọc bằng .from()); bảng khác bị từ chối */
+const LAN_READABLE = new Set([
+  'orders', 'order_items', 'payment_events', 'unreconciled_manual_confirmations', 'invoices', 'business_members',
+  'business_invites', 'user_consents', 'suppliers', 'stock_movements', 'stock_lots', 'stock_counts', 'promotions',
+  'products', 'product_categories', 'payment_accounts', 'loyalty_events', 'journal_entries', 'debt_entries',
+  'debt_balances', 'debt_customers', 'daily_sales', 'crm_customers', 'cash_shifts', 'businesses',
+]);
+/** Tiền về / đối soát: chỉ chủ, quản lý, kế toán (RLS payment_events_select ở bản có máy chủ) */
+const MONEY_REVIEW_TABLES = new Set(['payment_events', 'unreconciled_manual_confirmations']);
 
 /** Thêm máy nhân viên làm thành viên của quán (user_id 'lan-<máy>'). */
 export function addLanMember(bizId: string, userId: string, role: string, name: string) {
@@ -735,7 +774,13 @@ export async function hostExecute(
       user = saved;
     }
   }
+  // Như RLS của bản có máy chủ: máy nhân viên chỉ đọc dữ liệu của quán mình; bảng tiền về chỉ chủ / quản lý / kế toán
+  const memberships = db.business_members!.filter((m) => m.user_id === userId);
+  const bizIds = new Set(memberships.map((m) => m.business_id as string));
+  const canReviewMoney = memberships.some((m) => ['OWNER', 'MANAGER', 'ACCOUNTANT'].includes(m.role));
   if (req.kind === 'select') {
+    if (!LAN_READABLE.has(req.table)) return fail('QP_FORBIDDEN');
+    if (MONEY_REVIEW_TABLES.has(req.table) && !canReviewMoney) return fail('QP_FORBIDDEN');
     let q: Row = new Query(req.table);
     for (const op of req.ops ?? []) {
       if (!READ_METHODS.has(op.m)) return fail('QP_FORBIDDEN');
@@ -743,12 +788,29 @@ export async function hostExecute(
     }
     user = { id: userId, phone: '' };
     try {
-      return (q as Query).runNow();
+      const r = (q as Query).runNow();
+      const mine = (row: unknown) => {
+        const x = row as Row | null;
+        if (!x || typeof x !== 'object') return true;
+        if (req.table === 'user_consents') return x.user_id === userId;
+        if (req.table === 'businesses') return bizIds.has(x.id);
+        return typeof x.business_id !== 'string' || bizIds.has(x.business_id);
+      };
+      if (Array.isArray(r.data)) return { ...r, data: r.data.filter(mine) };
+      return r.data && !mine(r.data) ? { ...r, data: null } : r;
     } finally {
       user = saved;
     }
   }
-  if (req.kind === 'fn') return (await invoke(req.name, { body: req.body ?? {} })) as Result;
+  if (req.kind === 'fn') {
+    // Tạo mã QR cho đơn: mọi nhân viên. Phát hành hóa đơn: chỉ chủ / quản lý (như Edge Function issue-einvoice)
+    if (req.name === 'issue-einvoice' && !memberships.some((m) => ['OWNER', 'MANAGER'].includes(m.role))) return fail('QP_FORBIDDEN');
+    if (!['qr-for-order', 'issue-einvoice'].includes(req.name)) return fail('QP_FORBIDDEN');
+    const body = req.body ?? {};
+    const o = typeof body.order_id === 'string' ? findOrder(body.order_id) : null;
+    if (o && !bizIds.has(o.business_id)) return fail('QP_NOT_FOUND');
+    return (await invoke(req.name, { body })) as Result;
+  }
   return fail('QP_INVALID_INPUT');
 }
 
@@ -1534,6 +1596,7 @@ function inventoryRpc(name: string, a: Row): Result | undefined {
 
 // ---------------- Hàm RPC ----------------
 function rpcImpl(name: string, a: Row): Result {
+  if (loadFailed) return fail('QP_STORAGE_FAILED');
   const needUser = () => (user ? null : fail('QP_UNAUTHENTICATED'));
   const member = (bizId: string) => db.business_members!.find((m) => m.business_id === bizId && m.user_id === user?.id);
   const inv = inventoryRpc(name, a);
@@ -1557,9 +1620,10 @@ function rpcImpl(name: string, a: Row): Result {
       if (existing) return existing.owner_id === user!.id ? ok(existing) : fail('QP_FORBIDDEN');
       // Bản lưu trên máy: mỗi máy một quán (dữ liệu các quán không trộn lẫn; muốn đổi quán thì khôi phục từ file sao lưu)
       if (!SAMPLE && db.businesses!.length > 0) return fail('QP_ONE_SHOP');
-      if (!/^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/.test(a.p_tax_code ?? '')) return fail('QP_INVALID_INPUT');
+      // Bản lưu trên máy cho để trống mã số thuế (bản có máy chủ: bắt buộc, kiểm ở máy chủ)
+      if (!(SAMPLE ? /^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/ : /^$|^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/).test(a.p_tax_code ?? '')) return fail('QP_INVALID_INPUT');
       const b = {
-        id: a.p_business_id, owner_id: user!.id, business_name: String(a.p_business_name).trim(), tax_code: a.p_tax_code,
+        id: a.p_business_id, owner_id: user!.id, business_name: String(a.p_business_name).trim(), tax_code: a.p_tax_code || null,
         address: String(a.p_address).trim(), allow_cashier_manual_confirm: true, allow_cashier_discount: false, owner_name: null, tax_industry: 'GOODS', loyalty_vnd_per_point: 10000, einvoice_provider: 'NONE', invoice_form_no: '2', invoice_symbol: null,
         bank_account_name: SAMPLE ? 'NGUYEN THI BA' : null,
       };
@@ -1694,6 +1758,48 @@ function rpcImpl(name: string, a: Row): Result {
       updateOrder(o, { payment_status: 'PAID', paid_at: nowIso(), manual_confirmed_by: user?.id, manual_confirmed_at: nowIso(), manual_note: a.p_note ?? null,
         ...(SAMPLE ? {} : { amount_received: o.total_amount }) });
       return ok({ ...o });
+    }
+
+    // Bản lưu trên máy: chủ quán đối chiếu các đơn chuyển khoản xác nhận tay với app ngân hàng (docs/api.md mục 11)
+    case 'list_manual_transfers_v1': {
+      if (!isManager(a.p_business_id)) return fail('QP_FORBIDDEN');
+      const day = String(a.p_day);
+      const names = new Map((db.business_members ?? []).filter((m) => m.business_id === a.p_business_id).map((m) => [m.user_id, m] as const));
+      const rows = (ordersByDay.get(`${a.p_business_id}|${day}`) ?? [])
+        .filter((o) => o.payment_method !== 'CASH' && o.manual_confirmed_at)
+        .map((o) => {
+          const m = names.get(o.manual_confirmed_by);
+          return {
+            id: o.id, order_code: o.order_code, total_amount: o.total_amount, sold_at: o.sold_at,
+            manual_confirmed_at: o.manual_confirmed_at, confirmed_by_owner: m?.role === 'OWNER',
+            confirmed_by_name: m?.member_name ?? null, reconciled_at: o.manual_reconciled_at ?? null,
+          };
+        })
+        .sort((x, y) => (x.sold_at < y.sold_at ? 1 : -1));
+      return ok(rows);
+    }
+
+    case 'count_unreconciled_transfers_v1': {
+      // Số đơn chuyển khoản xác nhận tay chưa đối chiếu trong N ngày gần nhất (mặc định 7), đi theo chỉ mục ngày
+      if (!isManager(a.p_business_id)) return ok(0);
+      const days = Math.min(Math.max(Number(a.p_days ?? 7) || 7, 1), 62);
+      let d = vnDay();
+      let n = 0;
+      for (let i = 0; i < days; i++, d = addDays(d, -1)) {
+        for (const o of ordersByDay.get(`${a.p_business_id}|${d}`) ?? []) {
+          if (o.payment_method !== 'CASH' && o.manual_confirmed_at && !o.manual_reconciled_at) n++;
+        }
+      }
+      return ok(n);
+    }
+
+    case 'mark_transfer_reconciled_v1': {
+      const o = findOrder(a.p_order_id);
+      if (!o) return fail('QP_NOT_FOUND');
+      if (!isManager(o.business_id)) return fail('QP_FORBIDDEN');
+      if (!o.manual_confirmed_at) return fail('QP_ORDER_NOT_CONFIRMABLE');
+      if (!o.manual_reconciled_at) updateOrder(o, { manual_reconciled_at: nowIso(), manual_reconciled_by: user?.id ?? null });
+      return ok({ id: o.id, reconciled_at: findOrder(o.id)!.manual_reconciled_at });
     }
 
     case 'assign_payment_event_v1': {
@@ -2046,10 +2152,10 @@ function rpcImpl(name: string, a: Row): Result {
     }
 
     case 'top_products': {
-      const ids = new Set(paidOrdersBetween(a.p_business_id, a.p_from, a.p_to).map((o) => o.id));
+      // Đi theo dòng của từng đơn trong kỳ (chỉ mục itemsByOrder), không quét cả bảng dòng đơn của mọi tháng
       const map = new Map<string, Row>();
-      for (const it of db.order_items!) {
-        if (!it.product_id || !ids.has(it.order_id)) continue;
+      for (const o of paidOrdersBetween(a.p_business_id, a.p_from, a.p_to)) for (const it of orderItems(o.id)) {
+        if (!it.product_id) continue;
         const r = map.get(it.product_id) ?? { product_id: it.product_id, name: it.name, quantity: 0, amount: 0 };
         r.quantity += it.quantity;
         r.amount += it.line_amount;
@@ -2250,6 +2356,19 @@ export function createLocalClient() {
       async signInWithOtp({ phone }: { phone: string }) {
         return { data: {}, error: null, phone };
       },
+      /**
+       * Bản lưu trên máy (chưa có máy chủ): vào thẳng, không số điện thoại / mã xác nhận (không có gì để gửi mã).
+       * Máy đã có quán → vào bằng đúng chủ quán đó (giữ dữ liệu của bản cũ từng đăng nhập bằng số điện thoại);
+       * máy mới → một chủ quán cố định của máy này.
+       */
+      async signInLocal() {
+        const owner = (db.business_members ?? []).find((m) => m.role === 'OWNER' && !String(m.user_id).startsWith('lan-'));
+        const id = String(owner?.user_id ?? 'local-owner');
+        user = { id, phone: '' };
+        persistNow(true);
+        for (const l of authListeners) l('SIGNED_IN', session());
+        return { data: { user: session()!.user, session: session() }, error: null };
+      },
       async verifyOtp({ phone, token }: { phone: string; token: string }) {
         if (!/^[0-9]{6}$/.test(token)) return { data: { user: null }, error: { message: 'Mã sai' } };
         user = { id: 'demo-user-' + phone.replace(/\D/g, ''), phone };
@@ -2284,7 +2403,8 @@ export function createLocalClient() {
           if (!inv) return { data: null, error: { message: 'QP_NOT_FOUND' } };
           if (inv.status === 'DRAFT') {
             const b = db.businesses!.find((x) => x.id === inv.business_id)!;
-            if (b.einvoice_provider !== 'DEMO') return { data: null, error: { message: 'QP_EINVOICE_PROVIDER_NOT_READY' } };
+            // Hóa đơn mẫu (mã "DEMO0") chỉ cấp ở bản dữ liệu mẫu; bản thật chưa nối nhà cung cấp nào
+            if (b.einvoice_provider !== 'DEMO' || !SAMPLE) return { data: null, error: { message: 'QP_EINVOICE_PROVIDER_NOT_READY' } };
             const year = Number(vnDay().slice(0, 4));
             const no = db.invoices!.filter((x) => x.business_id === inv.business_id && x.symbol === inv.symbol && x.invoice_no).length + 1;
             const total = orderItems(inv.order_id).reduce((t, i) => t + i.line_amount, 0);

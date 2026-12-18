@@ -68,6 +68,7 @@ export function Field({
   placeholder,
   error,
   maxLength,
+  secure,
 }: {
   label: string;
   value: string;
@@ -77,6 +78,8 @@ export function Field({
   placeholder?: string;
   error?: string | null;
   maxLength?: number;
+  /** Ô mật khẩu: che chữ, không tự sửa / gợi ý */
+  secure?: boolean;
 }) {
   // iOS: bàn phím số không có nút đóng → thêm thanh "Xong" phía trên bàn phím. Android: phím ✓ của bàn phím.
   const accessoryId = `field-${useId()}`;
@@ -95,6 +98,10 @@ export function Field({
         placeholder={placeholder}
         placeholderTextColor={colors.toggleOff}
         maxLength={maxLength}
+        secureTextEntry={secure}
+        autoCorrect={secure ? false : undefined}
+        autoCapitalize={secure ? 'none' : undefined}
+        textContentType={secure ? 'password' : undefined}
         style={{
           minHeight: 60,
           borderRadius: radius.md,

@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { getDeviceId } from '../../lib/device';
 import { toAppError } from '../../lib/errors';
 import { ENV } from '../../lib/env';
+import { retryLoad, storageHealth } from '../../lib/localEngine';
 import { useSession } from './store';
 import { acceptInvites, checkAppVersion, hasConsent, myMemberships, registerDevice } from './api';
 import { hasOwnerPin } from '../settings/pinStore';
@@ -52,10 +53,14 @@ export async function bootstrap(): Promise<Route> {
     /* mất mạng */
   }
 
+  // Bản lưu trên máy: kho đọc lỗi → báo lỗi + "Thử lại" (nạp lại kho), không cho vào chạy với dữ liệu trống
+  if (ENV.demo && storageHealth().failed && !retryLoad()) throw toAppError({ message: 'QP_STORAGE_FAILED' });
+
   // 2. Phiên đăng nhập (đọc từ máy, không cần mạng)
   const { data } = await supabase.auth.getSession();
   const session = useSession.getState();
-  if (!data.session) return session.everSignedIn ? { to: '/het-phien' } : { to: '/dang-nhap' };
+  // Bản lưu trên máy không có phiên hết hạn: chưa vào thì về màn chào (một nút "Bắt đầu")
+  if (!data.session) return session.everSignedIn && !ENV.localOnly ? { to: '/het-phien' } : { to: '/dang-nhap' };
   const userId = data.session.user.id;
   if (session.userId && session.userId !== userId) session.reset();
   useSession.getState().set({ userId, everSignedIn: true });

@@ -1,5 +1,6 @@
 /**
- * Một vùng quảng cáo Google (AdMob) ở đầu trang chính, chỉ cho bản miễn phí.
+ * Một vùng quảng cáo Google (AdMob) cố định ở đáy trang chính (dưới nút "Thu tiền", không cuộn theo nội dung),
+ * chỉ cho bản miễn phí. Quy tắc chung của mọi app: có thanh menu đáy thì đặt ngay trên menu, không có thì sát đáy màn hình.
  *
  * Không hiện khi:
  * - quán đang có gói Pro (kể cả dùng thử) hoặc đây là máy nhân viên (luôn thuộc gói Pro);
@@ -11,7 +12,7 @@
  * Thư viện quảng cáo chỉ khởi động khi vùng này hiện lần đầu, để không làm chậm lúc mở app.
  */
 import { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { space } from '../../theme/tokens';
 
@@ -34,6 +35,10 @@ function startAds() {
 export function AdBanner({ hidden }: { hidden: boolean }) {
   const [ready, setReady] = useState(false);
   const [noAd, setNoAd] = useState(false);
+  const { width } = useWindowDimensions();
+  // Giữ sẵn chỗ bằng chiều cao banner thích ứng trong lúc tải: nút "Thu tiền" phía trên không bị đẩy lên rồi để
+  // quảng cáo hiện đúng chỗ ngón tay đang định bấm (bấm nhầm quảng cáo = AdMob phạt)
+  const reserve = width >= 600 ? 90 : 60;
 
   useEffect(() => {
     if (hidden || !adsConfigured) return;
@@ -44,17 +49,19 @@ export function AdBanner({ hidden }: { hidden: boolean }) {
     };
   }, [hidden]);
 
-  if (hidden || !adsConfigured || !ready || noAd) return null;
+  if (hidden || !adsConfigured || noAd) return null;
   return (
-    // Cách nút Cài đặt / Thoát bên dưới một khoảng rộng để khỏi bấm nhầm vào quảng cáo
-    <View style={{ alignItems: 'center', marginBottom: space.lg }}>
-      <BannerAd
-        unitId={BANNER_UNIT}
-        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-        requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-        // Không có quảng cáo để hiện (hoặc mất mạng): bỏ hẳn vùng này, không để khoảng trống
-        onAdFailedToLoad={() => setNoAd(true)}
-      />
+    // Cách nút "Thu tiền" phía trên một khoảng rộng để khỏi bấm nhầm vào quảng cáo
+    <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: space.lg, minHeight: reserve }}>
+      {ready ? (
+        <BannerAd
+          unitId={BANNER_UNIT}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+          // Không có quảng cáo để hiện (hoặc mất mạng): bỏ hẳn vùng này, không để khoảng trống
+          onAdFailedToLoad={() => setNoAd(true)}
+        />
+      ) : null}
     </View>
   );
 }

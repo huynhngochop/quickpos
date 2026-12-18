@@ -16,6 +16,7 @@ import { formatVND } from '../../src/lib/money';
 import { newId } from '../../src/lib/device';
 import { formatDateVN, formatTimeVN } from '../../src/lib/time';
 import { font, space } from '../../src/theme/tokens';
+import { ENV } from '../../src/lib/env';
 import { vi } from '../../src/i18n/vi';
 
 const TAX = /^[0-9]{10}([0-9]{2}|-[0-9]{3})?$/;
@@ -108,8 +109,9 @@ export default function ChiTietDon() {
             <Button kind="link" label={vi.order.addCustomer} onPress={() => router.push({ pathname: '/khach-quen', params: { pick: '1', order: id } })} />
           ) : null}
 
-          <Txt variant="title">{vi.order.einvoice}</Txt>
-          {issued ? (
+          {/* Bản lưu trên máy chưa nối nhà cung cấp hóa đơn: ẩn cả mục, chỉ còn hiện hóa đơn đã có từ trước */}
+          {ENV.einvoice || issued ? <Txt variant="title">{vi.order.einvoice}</Txt> : null}
+          {!ENV.einvoice && !issued ? null : issued ? (
             <Card tone="success" style={{ gap: space.xs }}>
               <Txt tone="success" variant="bodyStrong">
                 {vi.order.issued(String(issued.invoice_no ?? '').padStart(8, '0'), issued.symbol)}

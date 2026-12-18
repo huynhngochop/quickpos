@@ -43,7 +43,7 @@ if (EU) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_600SemiBold,
     BeVietnamPro_700Bold,
@@ -55,9 +55,11 @@ export default function RootLayout() {
   // Android: bấm quay lại 1 lần về màn trước, 2 lần liên tiếp thoát app
   useDoubleBackExit();
 
+  // Tải font lỗi (máy hết chỗ, tệp hỏng) thì vẫn mở app bằng font hệ thống, không kẹt ở màn chờ
+  const fontsReady = fontsLoaded || !!fontError;
   useEffect(() => {
-    if (fontsLoaded) void SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+    if (fontsReady) void SplashScreen.hideAsync();
+  }, [fontsReady]);
 
   // Điện thoại khóa dọc; màn ≥ 600dp cho xoay (Android 16 cũng bỏ qua khóa trên màn lớn)
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function RootLayout() {
 
   useBusinessRealtime(businessId);
 
-  if (!fontsLoaded) return null;
+  if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

@@ -119,13 +119,16 @@ appId: vn.quickpos.app
 - eraseText: 10
 - inputText: "3000"
 - runFlow: subflows/an-ban-phim.yaml
+# Nút nằm sát thanh tổng tiền ở đáy: cuộn cho hiện trọn rồi mới bấm; dòng ghi nợ hiện bên dưới nút
 - scrollUntilVisible:
     element:
       id: "purchase-pay-later"
+    visibilityPercentage: 100
+    centerElement: true
 - tapOn: { id: "purchase-pay-later" }
-- extendedWaitUntil:
-    visible: "Ghi nợ nhà cung cấp: 72.000 đ"
-    timeout: 5000
+- scrollUntilVisible:
+    element: "Ghi nợ nhà cung cấp: 72.000 đ"
+    timeout: 10000
 - takeScreenshot: "231-phieu-nhap-ghi-no"
 - tapOn: { id: "save-purchase" }
 - extendedWaitUntil:
@@ -142,8 +145,9 @@ appId: vn.quickpos.app
     visible: "Tổng nợ nhà cung cấp: 72.000 đ"
     timeout: 10000
 - tapOn: "Dai ly Nuoc.*"
-- extendedWaitUntil:
-    visible: "Hàng do nhà cung cấp này giao"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Hàng do nhà cung cấp này giao"
     timeout: 10000
 - takeScreenshot: "232-cong-no-ncc"
 - back
@@ -172,8 +176,9 @@ appId: vn.quickpos.app
     element:
       id: "save-promo"
 - tapOn: { id: "save-promo" }
-- extendedWaitUntil:
-    visible: "Đang chạy"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Đang chạy"
     timeout: 10000
 - takeScreenshot: "233-khuyen-mai"
 - back
@@ -197,9 +202,10 @@ appId: vn.quickpos.app
     timeout: 10000
 - tapOn: { id: "sell-Nuoc suoi" }
 - tapOn: { id: "sell-Nuoc suoi" }
-- extendedWaitUntil:
-    visible: "Khách được giảm 1.000 đ"
-    timeout: 5000
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Khách được giảm 1.000 đ"
+    timeout: 10000
 - takeScreenshot: "234-ban-co-khuyen-mai"
 - tapOn: "Tính tiền"
 - extendedWaitUntil:
@@ -243,8 +249,9 @@ appId: vn.quickpos.app
 - inputText: "20"
 - runFlow: subflows/an-ban-phim.yaml
 - tapOn: { id: "count-save" }
-- extendedWaitUntil:
-    visible: "Máy 22 · Đếm 20 · Lệch -2 chai"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Máy 22 · Đếm 20 · Lệch -2 chai"
     timeout: 10000
 - takeScreenshot: "235-kiem-ke"
 - scrollUntilVisible:
@@ -284,6 +291,11 @@ appId: vn.quickpos.app
     visible: "Thông báo doanh thu / Tờ khai thuế năm"
     timeout: 10000
 - tapOn: { id: "form01-year-2026" }
+- scrollUntilVisible:
+    element:
+      id: "form01-taxpayer"
+    visibilityPercentage: 100
+    centerElement: true
 - tapOn: { id: "form01-taxpayer" }
 - inputText: "Nguyen Thi Ba"
 - runFlow: subflows/an-ban-phim.yaml
@@ -296,6 +308,7 @@ appId: vn.quickpos.app
     timeout: 8000
 - takeScreenshot: "237-mau-01-pdf-chia-se"
 - back
-- extendedWaitUntil:
-    visible: "Tải Excel để sửa thêm"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 15 giây)
+- scrollUntilVisible:
+    element: "Tải Excel để sửa thêm"
     timeout: 15000
