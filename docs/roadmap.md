@@ -2,7 +2,7 @@
 
 Góp ý: app cài lâu; thiếu thống kê, báo cáo, kê khai thuế; hai nút cùng chữ; không có nút thoát.
 Đối chiếu với các app bán hàng cho hộ kinh doanh đang phổ biến (KiotViet, Sapo, MISA eShop, "Sổ bán hàng")
-và quy định thuế hộ kinh doanh từ 2026 (bỏ thuế khoán, ngưỡng 1 tỷ theo NĐ 141/2026, mẫu theo TT 18/2026).
+và quy định thuế hộ kinh doanh từ 2026 (bỏ thuế khoán, ngưỡng 1 tỷ theo NĐ 141/2026, mẫu theo TT 89/2026/TT-BTC, thay mẫu của TT 18/2026 và TT 50/2026 từ 01/07/2026).
 
 ## Đã làm (bản thử 18)
 
