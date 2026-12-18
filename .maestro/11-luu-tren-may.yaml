@@ -33,6 +33,11 @@ appId: vn.quickpos.app
 - extendedWaitUntil:
     visible: "QuickPOS dùng thông tin của quán thế nào"
     timeout: 15000
+# Bản lưu trên máy có 4 mục (thêm mục quảng cáo): ô đồng ý nằm dưới màn hình đầu
+- takeScreenshot: "02-dong-y-luu-tren-may"
+- scrollUntilVisible:
+    element: "Tôi đã đọc và đồng ý"
+    visibilityPercentage: 100
 - tapOn: "Tôi đã đọc và đồng ý"
 - tapOn: "Đồng ý và tiếp tục"
 
@@ -172,10 +177,18 @@ appId: vn.quickpos.app
 - assertVisible: "Đổi tài khoản nhận tiền"
 - tapOn: "Sao lưu và khôi phục"
 - extendedWaitUntil:
-    visible: "Sao lưu ngay"
+    visible: "Sao lưu và khôi phục"
     timeout: 10000
-- assertVisible: "Khôi phục từ file sao lưu"
+# Ô mật khẩu (tùy chọn) nằm trên nút: để trống, cuộn tới nút
+- scrollUntilVisible:
+    element: "Mật khẩu cho file.*"
 - takeScreenshot: "206-sao-luu"
+- scrollUntilVisible:
+    element: "Khôi phục từ file sao lưu"
+- scrollUntilVisible:
+    element: "Sao lưu ngay"
+    direction: UP
+    visibilityPercentage: 100
 - tapOn: "Sao lưu ngay"
 # Bảng chia sẻ của Android (Gmail, Zalo, Drive…) hiện ra: chụp lại rồi đóng
 - waitForAnimationToEnd:
@@ -196,6 +209,9 @@ appId: vn.quickpos.app
     when:
       visible: "QuickPOS dùng thông tin của quán thế nào"
     commands:
+      - scrollUntilVisible:
+          element: "Tôi đã đọc và đồng ý"
+          visibilityPercentage: 100
       - tapOn: "Tôi đã đọc và đồng ý"
       - tapOn: "Đồng ý và tiếp tục"
 - runFlow:
