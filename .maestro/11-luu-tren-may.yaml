@@ -272,6 +272,11 @@ appId: vn.quickpos.app
 - takeScreenshot: "211-ma-ghep-may"
 - scrollUntilVisible:
     element: "Mã quán của bạn: .*"
+# Ô nhập mã kích hoạt nằm dưới phần hướng dẫn chuyển khoản
+- scrollUntilVisible:
+    element:
+      id: "license-code"
+    visibilityPercentage: 100
 - tapOn: { id: "license-code" }
 - inputText: "QP-khongdungmanay"
 - hideKeyboard
