@@ -145,8 +145,9 @@ appId: vn.quickpos.app
     visible: "Tổng nợ nhà cung cấp: 72.000 đ"
     timeout: 10000
 - tapOn: "Dai ly Nuoc.*"
-- extendedWaitUntil:
-    visible: "Hàng do nhà cung cấp này giao"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Hàng do nhà cung cấp này giao"
     timeout: 10000
 - takeScreenshot: "232-cong-no-ncc"
 - back
@@ -175,8 +176,9 @@ appId: vn.quickpos.app
     element:
       id: "save-promo"
 - tapOn: { id: "save-promo" }
-- extendedWaitUntil:
-    visible: "Đang chạy"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Đang chạy"
     timeout: 10000
 - takeScreenshot: "233-khuyen-mai"
 - back
@@ -200,9 +202,10 @@ appId: vn.quickpos.app
     timeout: 10000
 - tapOn: { id: "sell-Nuoc suoi" }
 - tapOn: { id: "sell-Nuoc suoi" }
-- extendedWaitUntil:
-    visible: "Khách được giảm 1.000 đ"
-    timeout: 5000
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Khách được giảm 1.000 đ"
+    timeout: 10000
 - takeScreenshot: "234-ban-co-khuyen-mai"
 - tapOn: "Tính tiền"
 - extendedWaitUntil:
@@ -246,8 +249,9 @@ appId: vn.quickpos.app
 - inputText: "20"
 - runFlow: subflows/an-ban-phim.yaml
 - tapOn: { id: "count-save" }
-- extendedWaitUntil:
-    visible: "Máy 22 · Đếm 20 · Lệch -2 chai"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 10 giây)
+- scrollUntilVisible:
+    element: "Máy 22 · Đếm 20 · Lệch -2 chai"
     timeout: 10000
 - takeScreenshot: "235-kiem-ke"
 - scrollUntilVisible:
@@ -299,6 +303,7 @@ appId: vn.quickpos.app
     timeout: 8000
 - takeScreenshot: "237-mau-01-pdf-chia-se"
 - back
-- extendedWaitUntil:
-    visible: "Tải Excel để sửa thêm"
+# Có thể nằm dưới màn hình đầu: cuộn tới (đợi tối đa 15 giây)
+- scrollUntilVisible:
+    element: "Tải Excel để sửa thêm"
     timeout: 15000
