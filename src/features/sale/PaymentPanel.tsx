@@ -83,7 +83,7 @@ export function PaymentPanel({ orderId, qrSize, onNewSale }: { orderId: string; 
       inline
       visible={askManual}
       title={vi.sale.manualAsk}
-      body={vi.sale.manualAskBody}
+      body={ENV.localOnly ? vi.local.manualAskBody : vi.sale.manualAskBody}
       yes={vi.sale.manualYes}
       no={vi.sale.manualNo}
       busy={manual.isPending}
@@ -210,7 +210,8 @@ export function PaymentPanel({ orderId, qrSize, onNewSale }: { orderId: string; 
 
       case 'WAITING':
       default: {
-        const slow = waitedS > SLOW_AFTER_S;
+        // Bản lưu trên máy không bao giờ tự biết tiền về: không có "ngân hàng báo chậm", chỉ có nhắc xem app ngân hàng
+        const slow = !ENV.localOnly && waitedS > SLOW_AFTER_S;
         return (
           <View style={{ gap: space.md }}>
             <Txt variant="title" center>
@@ -235,7 +236,7 @@ export function PaymentPanel({ orderId, qrSize, onNewSale }: { orderId: string; 
               </Card>
             ) : (
               <Txt variant="bodyStrong" tone="secondary" center accessibilityLiveRegion="polite">
-                {vi.sale.waiting(formatElapsed(waitedS))}
+                {ENV.localOnly ? vi.local.waiting(formatElapsed(waitedS)) : vi.sale.waiting(formatElapsed(waitedS))}
               </Txt>
             )}
             {ENV.localOnly ? (

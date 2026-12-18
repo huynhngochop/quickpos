@@ -44,7 +44,7 @@ export default function DongY() {
       }
     >
       <Txt variant="heading">{vi.consent.title}</Txt>
-      {vi.consent.items.map((it, i) => (
+      {(ENV.localOnly ? vi.consent.itemsLocal : vi.consent.items).map((it, i) => (
         <Card key={it.title} style={{ flexDirection: 'row', gap: space.md }}>
           <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
             <Txt variant="bodyStrong" tone="onColor" maxFontSizeMultiplier={1.2}>

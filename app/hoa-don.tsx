@@ -11,11 +11,15 @@ import { canManage, useBusinessId, useSession } from '../src/features/session/st
 import { recentInvoices, updateInvoiceSettings } from '../src/features/shop/api';
 import { formatVND } from '../src/lib/money';
 import { formatDateVN } from '../src/lib/time';
+import { ENV } from '../src/lib/env';
 import { space } from '../src/theme/tokens';
 import { vi } from '../src/i18n/vi';
 import type { EinvoiceProvider } from '../src/types/api';
 
-const PROVIDERS: EinvoiceProvider[] = ['NONE', 'DEMO', 'MISA', 'VIETTEL', 'VNPT', 'OTHER'];
+// "Dùng thử (hóa đơn mẫu)" chỉ có ở bản dữ liệu mẫu (QA): bản thật không được cấp hóa đơn có mã giống mã cơ quan thuế
+const PROVIDERS: EinvoiceProvider[] = ENV.sample
+  ? ['NONE', 'DEMO', 'MISA', 'VIETTEL', 'VNPT', 'OTHER']
+  : ['NONE', 'MISA', 'VIETTEL', 'VNPT', 'OTHER'];
 
 /**
  * 7.4 Hóa đơn điện tử: chọn nhà cung cấp hộ đã đăng ký, mẫu số, ký hiệu; danh sách hóa đơn đã xuất.

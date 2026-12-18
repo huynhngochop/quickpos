@@ -4,9 +4,9 @@
  * EXPO_PUBLIC_SUPABASE_URL / ANON_KEY.
  *
  * Hai kiểu chạy:
- *  - Dữ liệu mẫu (EXPO_PUBLIC_DEMO_SAMPLE khác "0", dùng cho QA/xem thử): quán mới có sẵn đơn, hàng, sổ nợ mẫu,
+ *  - Dữ liệu mẫu (chỉ khi EXPO_PUBLIC_DEMO_SAMPLE=1, dùng cho QA/xem thử): quán mới có sẵn đơn, hàng, sổ nợ mẫu,
  *    tài khoản ngân hàng giả, và giả lập "khách chuyển khoản" sau khi hiện mã QR.
- *  - Lưu trên máy (EXPO_PUBLIC_DEMO_SAMPLE=0, bản phát hành chưa có máy chủ): quán trống, chủ quán tự nhập
+ *  - Lưu trên máy (mặc định, mọi giá trị khác "1" — bản phát hành chưa có máy chủ): quán trống, chủ quán tự nhập
  *    tài khoản nhận tiền, tiền chuyển khoản xác nhận bằng tay ("Tôi đã thấy tiền về").
  * Cả hai đều lưu dữ liệu xuống máy (attachStorage) để đăng xuất / tắt app / cập nhật app không mất,
  * và sao lưu / khôi phục bằng file (exportBackup / restoreBackup).
@@ -23,8 +23,11 @@ const DEMO_BIN = '970422';
 const DEMO_ACCOUNT = '0903456789';
 // Bản kiểm thử tự động đặt dài hơn để kịp thử "xác nhận tay" và "hủy đơn" trước khi khách "chuyển"
 const CUSTOMER_PAYS_AFTER_MS = Number(process.env.EXPO_PUBLIC_DEMO_PAY_MS ?? 12000) || 12000;
-/** Có dữ liệu mẫu + giả lập khách chuyển khoản. Bản phát hành chưa có máy chủ đặt EXPO_PUBLIC_DEMO_SAMPLE=0. */
-let SAMPLE = process.env.EXPO_PUBLIC_DEMO_SAMPLE !== '0';
+/**
+ * Có dữ liệu mẫu + giả lập khách chuyển khoản. Chỉ bật khi ghi rõ EXPO_PUBLIC_DEMO_SAMPLE=1 (QA): thiếu biến = bản thật,
+ * để bản build quên đặt biến không bao giờ tự báo "Đã nhận tiền" khi khách chưa chuyển.
+ */
+let SAMPLE = process.env.EXPO_PUBLIC_DEMO_SAMPLE === '1';
 export const isSampleMode = () => SAMPLE;
 /** Chỉ cho test: đổi kiểu chạy. */
 export function setSampleMode(on: boolean) {
@@ -1696,6 +1699,48 @@ function rpcImpl(name: string, a: Row): Result {
       return ok({ ...o });
     }
 
+    // Bản lưu trên máy: chủ quán đối chiếu các đơn chuyển khoản xác nhận tay với app ngân hàng (docs/api.md mục 11)
+    case 'list_manual_transfers_v1': {
+      if (!isManager(a.p_business_id)) return fail('QP_FORBIDDEN');
+      const day = String(a.p_day);
+      const names = new Map((db.business_members ?? []).filter((m) => m.business_id === a.p_business_id).map((m) => [m.user_id, m] as const));
+      const rows = (ordersByDay.get(`${a.p_business_id}|${day}`) ?? [])
+        .filter((o) => o.payment_method !== 'CASH' && o.manual_confirmed_at)
+        .map((o) => {
+          const m = names.get(o.manual_confirmed_by);
+          return {
+            id: o.id, order_code: o.order_code, total_amount: o.total_amount, sold_at: o.sold_at,
+            manual_confirmed_at: o.manual_confirmed_at, confirmed_by_owner: m?.role === 'OWNER',
+            confirmed_by_name: m?.member_name ?? null, reconciled_at: o.manual_reconciled_at ?? null,
+          };
+        })
+        .sort((x, y) => (x.sold_at < y.sold_at ? 1 : -1));
+      return ok(rows);
+    }
+
+    case 'count_unreconciled_transfers_v1': {
+      // Số đơn chuyển khoản xác nhận tay chưa đối chiếu trong N ngày gần nhất (mặc định 7), đi theo chỉ mục ngày
+      if (!isManager(a.p_business_id)) return ok(0);
+      const days = Math.min(Math.max(Number(a.p_days ?? 7) || 7, 1), 62);
+      let d = vnDay();
+      let n = 0;
+      for (let i = 0; i < days; i++, d = addDays(d, -1)) {
+        for (const o of ordersByDay.get(`${a.p_business_id}|${d}`) ?? []) {
+          if (o.payment_method !== 'CASH' && o.manual_confirmed_at && !o.manual_reconciled_at) n++;
+        }
+      }
+      return ok(n);
+    }
+
+    case 'mark_transfer_reconciled_v1': {
+      const o = findOrder(a.p_order_id);
+      if (!o) return fail('QP_NOT_FOUND');
+      if (!isManager(o.business_id)) return fail('QP_FORBIDDEN');
+      if (!o.manual_confirmed_at) return fail('QP_ORDER_NOT_CONFIRMABLE');
+      if (!o.manual_reconciled_at) updateOrder(o, { manual_reconciled_at: nowIso(), manual_reconciled_by: user?.id ?? null });
+      return ok({ id: o.id, reconciled_at: findOrder(o.id)!.manual_reconciled_at });
+    }
+
     case 'assign_payment_event_v1': {
       const ev = db.payment_events!.find((x) => x.id === a.p_event_id);
       const o = findOrder(a.p_order_id);
@@ -2250,6 +2295,19 @@ export function createLocalClient() {
       async signInWithOtp({ phone }: { phone: string }) {
         return { data: {}, error: null, phone };
       },
+      /**
+       * Bản lưu trên máy (chưa có máy chủ): vào thẳng, không số điện thoại / mã xác nhận (không có gì để gửi mã).
+       * Máy đã có quán → vào bằng đúng chủ quán đó (giữ dữ liệu của bản cũ từng đăng nhập bằng số điện thoại);
+       * máy mới → một chủ quán cố định của máy này.
+       */
+      async signInLocal() {
+        const owner = (db.business_members ?? []).find((m) => m.role === 'OWNER' && !String(m.user_id).startsWith('lan-'));
+        const id = String(owner?.user_id ?? 'local-owner');
+        user = { id, phone: '' };
+        persistNow(true);
+        for (const l of authListeners) l('SIGNED_IN', session());
+        return { data: { user: session()!.user, session: session() }, error: null };
+      },
       async verifyOtp({ phone, token }: { phone: string; token: string }) {
         if (!/^[0-9]{6}$/.test(token)) return { data: { user: null }, error: { message: 'Mã sai' } };
         user = { id: 'demo-user-' + phone.replace(/\D/g, ''), phone };
@@ -2284,7 +2342,8 @@ export function createLocalClient() {
           if (!inv) return { data: null, error: { message: 'QP_NOT_FOUND' } };
           if (inv.status === 'DRAFT') {
             const b = db.businesses!.find((x) => x.id === inv.business_id)!;
-            if (b.einvoice_provider !== 'DEMO') return { data: null, error: { message: 'QP_EINVOICE_PROVIDER_NOT_READY' } };
+            // Hóa đơn mẫu (mã "DEMO0") chỉ cấp ở bản dữ liệu mẫu; bản thật chưa nối nhà cung cấp nào
+            if (b.einvoice_provider !== 'DEMO' || !SAMPLE) return { data: null, error: { message: 'QP_EINVOICE_PROVIDER_NOT_READY' } };
             const year = Number(vnDay().slice(0, 4));
             const no = db.invoices!.filter((x) => x.business_id === inv.business_id && x.symbol === inv.symbol && x.invoice_no).length + 1;
             const total = orderItems(inv.order_id).reduce((t, i) => t + i.line_amount, 0);

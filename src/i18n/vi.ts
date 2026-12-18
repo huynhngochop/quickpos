@@ -66,6 +66,13 @@ export const vi = {
       { title: 'Đơn bán hàng', body: 'Để làm sổ và hóa đơn của quán. Chỉ người trong quán xem được.' },
       { title: 'Bạn có quyền', body: 'Xem, sửa, xóa dữ liệu của mình và rút lại đồng ý bất cứ lúc nào trong Cài đặt.' },
     ],
+    // Bản lưu trên máy: không có máy chủ, không số điện thoại; có quảng cáo Google ở bản miễn phí
+    itemsLocal: [
+      { title: 'Dữ liệu nằm trên máy này', body: 'Đơn bán, sổ nợ, khách quen chỉ lưu trên điện thoại này, không gửi lên máy chủ nào. Sao lưu ra file là do bạn chọn gửi đi đâu.' },
+      { title: 'Tài khoản nhận tiền', body: 'Chỉ để in vào mã QR cho khách chuyển. App không xem được số dư, không chuyển tiền đi được.' },
+      { title: 'Quảng cáo', body: 'Bản miễn phí có quảng cáo Google, không cá nhân hóa. Google có thể nhận thông tin máy (loại máy, địa chỉ mạng) để hiện quảng cáo. Gói Pro không có quảng cáo.' },
+      { title: 'Bạn có quyền', body: 'Xem, sửa, xóa dữ liệu của mình và rút lại đồng ý bất cứ lúc nào trong Cài đặt.' },
+    ],
     readFull: 'Đọc chính sách đầy đủ',
     checkbox: 'Tôi đã đọc và đồng ý',
     accept: 'Đồng ý và tiếp tục',
@@ -421,7 +428,10 @@ export const vi = {
   // Chế độ lưu trên máy (chưa có máy chủ) + sao lưu / khôi phục bằng file
   local: {
     loginTitle: 'Dữ liệu lưu trên máy này',
-    loginBody: 'Nhập số điện thoại của quán rồi mã 6 số bất kỳ. Đăng nhập lại đúng số này là thấy lại dữ liệu cũ.',
+    loginBody: 'Dữ liệu của quán nằm ngay trên máy này, không cần mạng hay đăng ký tài khoản.',
+    welcomeTitle: 'Bán hàng, thu tiền QR, ghi sổ',
+    welcomeBody: 'Dữ liệu của quán nằm ngay trên máy này: không cần đăng ký, không cần số điện thoại. Màn của chủ quán có mã PIN riêng.',
+    welcomeStart: 'Bắt đầu',
     reminderNever: 'Dữ liệu của quán chỉ nằm trên máy này và chưa sao lưu lần nào. Bấm để sao lưu ra file.',
     reminderOld: (days: number) => `Đã ${days} ngày chưa sao lưu dữ liệu. Bấm để sao lưu ra file.`,
     // Màn sao lưu
@@ -434,7 +444,7 @@ export const vi = {
     backupPrivacy: 'File có số liệu bán hàng và số điện thoại khách quen. Chỉ gửi cho chính mình, không gửi người lạ.',
     backupDone: 'Đã tạo file sao lưu. Nhớ chọn nơi gửi để lưu file.',
     restoreTitle: 'Khôi phục từ file sao lưu',
-    restoreBody: 'Cài app trên máy mới, đăng nhập, rồi chọn file sao lưu (tải file từ Mail/Zalo/Drive về máy trước).',
+    restoreBody: 'Cài app trên máy mới, mở app, rồi chọn file sao lưu (tải file từ Mail/Zalo/Drive về máy trước).',
     restorePick: 'Chọn file sao lưu',
     restoreBad: 'File này không phải file sao lưu của QuickPOS. Chọn lại file có tên bắt đầu bằng "QuickPOS".',
     restoreAsk: (shop: string) => `Khôi phục dữ liệu quán "${shop}"?`,
@@ -459,9 +469,24 @@ export const vi = {
     enterAccountName: 'Nhập tên chủ tài khoản',
     accountSaved: 'Đã lưu tài khoản nhận tiền',
     manualOnly: 'Bản lưu trên máy chưa tự biết tiền về: xem app ngân hàng, thấy tiền thì bấm "Tôi đã thấy tiền về".',
+    waiting: (elapsed: string) => `Khách đang quét mã… ${elapsed}`,
+    manualAskBody: 'Chỉ bấm khi đã thấy đủ tiền trong app ngân hàng. Lần bấm này ghi tên người bấm và giờ, chủ quán xem lại ở "Đối soát chuyển khoản".',
+    // Đối soát chuyển khoản (chủ quán đối chiếu với sao kê ngân hàng)
+    reconTitle: 'Đối soát chuyển khoản',
+    reconBody: 'Các đơn chuyển khoản được xác nhận bằng tay. Mở app ngân hàng, thấy đúng khoản tiền thì bấm "Đã khớp".',
+    reconSub: 'Đối chiếu tiền chuyển khoản với app ngân hàng',
+    reconEmpty: 'Không có đơn chuyển khoản nào cần đối chiếu trong ngày này.',
+    reconLine: (time: string, code: string, who: string) => `${time} · mã ${code} · ${who} bấm`,
+    reconOk: 'Đã khớp',
+    reconOkDone: 'Đã khớp sao kê',
+    reconNotYet: (n: number) => `${n} đơn chưa đối chiếu`,
+    reconAllDone: 'Đã đối chiếu hết',
+    reconMain: (n: number) => `${n} đơn chuyển khoản chưa đối chiếu với app ngân hàng. Bấm để xem.`,
+    reconWhoOwner: 'Chủ quán',
+    reconWhoStaff: 'Nhân viên',
     // Nhiều máy / nhân viên
     staffTitle: 'Nhiều nhân viên, nhiều máy',
-    staffBody: 'Bản lưu trên máy: nhân viên dùng chung máy này, màn của chủ quán có mã PIN. Dùng nhiều máy cùng lúc (đồng bộ tự động) cần bản có máy chủ — sắp có trong gói Premium.',
+    staffBody: 'Gói miễn phí: nhân viên dùng chung máy này, màn của chủ quán có mã PIN. Gói Pro: máy nhân viên trong cùng Wi‑Fi nối vào máy này (Cài đặt → Gói sử dụng và máy nhân viên).',
   },
 
   // Gói sử dụng + máy chủ quán (Pro)

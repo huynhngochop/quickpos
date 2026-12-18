@@ -55,7 +55,8 @@ export async function bootstrap(): Promise<Route> {
   // 2. Phiên đăng nhập (đọc từ máy, không cần mạng)
   const { data } = await supabase.auth.getSession();
   const session = useSession.getState();
-  if (!data.session) return session.everSignedIn ? { to: '/het-phien' } : { to: '/dang-nhap' };
+  // Bản lưu trên máy không có phiên hết hạn: chưa vào thì về màn chào (một nút "Bắt đầu")
+  if (!data.session) return session.everSignedIn && !ENV.localOnly ? { to: '/het-phien' } : { to: '/dang-nhap' };
   const userId = data.session.user.id;
   if (session.userId && session.userId !== userId) session.reset();
   useSession.getState().set({ userId, everSignedIn: true });

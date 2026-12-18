@@ -1,0 +1,10 @@
+appId: vn.quickpos.app
+---
+- runFlow: dismiss-system-dialogs.yaml
+# Bản lưu trên máy: không số điện thoại / mã xác nhận — màn chào một nút "Bắt đầu"
+- extendedWaitUntil:
+    visible: "Bán hàng, thu tiền QR, ghi sổ"
+    timeout: 30000
+- assertNotVisible: "Nhập số điện thoại của quán"
+- takeScreenshot: "01-man-chao"
+- tapOn: { id: "local-start" }

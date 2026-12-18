@@ -2,14 +2,14 @@ appId: vn.quickpos.app
 ---
 # Bản phát hành chưa có máy chủ (EXPO_PUBLIC_DEMO_SAMPLE=0): dữ liệu thật lưu trên máy.
 # Quán trống → tự nhập tài khoản nhận tiền → bán QR, xác nhận tay → tắt app mở lại vẫn còn → đăng xuất,
-# đăng nhập lại vẫn còn → màn sao lưu. Chạy trên máy riêng (android-local), không chạy chung các luồng dữ liệu mẫu.
+# vào lại vẫn còn → màn sao lưu. Chạy trên máy riêng (android-local), không chạy chung các luồng dữ liệu mẫu.
 - launchApp:
     clearState: true
 - runFlow: subflows/dismiss-system-dialogs.yaml
 
-# Gói Pro — lối vào máy nhân viên ở màn đăng nhập; mã sai thì báo bằng chữ
+# Gói Pro — lối vào máy nhân viên ở màn chào; mã sai thì báo bằng chữ
 - extendedWaitUntil:
-    visible: "Nhập số điện thoại của quán"
+    visible: "Bán hàng, thu tiền QR, ghi sổ"
     timeout: 30000
 - scrollUntilVisible:
     element: "Máy nhân viên: nối vào máy chủ quán"
@@ -29,7 +29,7 @@ appId: vn.quickpos.app
     element: "Quay lại"
     direction: UP
 - tapOn: "Quay lại"
-- runFlow: subflows/login.yaml
+- runFlow: subflows/local-start.yaml
 - extendedWaitUntil:
     visible: "QuickPOS dùng thông tin của quán thế nào"
     timeout: 15000
@@ -159,7 +159,7 @@ appId: vn.quickpos.app
 - assertVisible: ".*25.000 đ.*"
 - takeScreenshot: "205-mo-lai-van-con"
 
-# Đăng xuất rồi đăng nhập lại cùng số: vẫn còn dữ liệu
+# Đăng xuất rồi bấm Bắt đầu lại: vẫn còn dữ liệu
 - tapOn: { id: "main-settings" }
 - runFlow:
     when:
@@ -191,7 +191,7 @@ appId: vn.quickpos.app
     element: "Đăng xuất khỏi máy này"
     visibilityPercentage: 100
 - tapOn: "Đăng xuất khỏi máy này"
-- runFlow: subflows/login.yaml
+- runFlow: subflows/local-start.yaml
 - runFlow:
     when:
       visible: "QuickPOS dùng thông tin của quán thế nào"

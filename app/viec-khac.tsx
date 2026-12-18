@@ -7,6 +7,7 @@ import { openOwnerScreen } from '../src/features/session/hooks';
 import { useBusinessId } from '../src/features/session/store';
 import { useCurrentShift } from '../src/features/shop/hooks';
 import { formatTimeVN } from '../src/lib/time';
+import { ENV } from '../src/lib/env';
 import { space } from '../src/theme/tokens';
 import { vi } from '../src/i18n/vi';
 
@@ -21,8 +22,9 @@ export default function ViecKhac() {
       sub: shift.data ? vi.more.shiftOpen(formatTimeVN(shift.data.opened_at)) : vi.more.shiftSub,
       go: () => router.push('/ca-ban'),
     },
+    ...(ENV.localOnly ? [{ label: vi.local.reconTitle, sub: vi.local.reconSub, go: () => openOwnerScreen('/doi-soat') }] : []),
     { label: vi.more.tax, sub: vi.more.taxSub, go: () => openOwnerScreen('/thue') },
-    { label: vi.more.einvoice, sub: vi.more.einvoiceSub, go: () => openOwnerScreen('/hoa-don') },
+    ...(ENV.einvoice ? [{ label: vi.more.einvoice, sub: vi.more.einvoiceSub, go: () => openOwnerScreen('/hoa-don') }] : []),
     { label: vi.more.staff, sub: vi.more.staffSub, go: () => openOwnerScreen('/nhan-vien') },
     { label: vi.more.settings, sub: vi.more.settingsSub, go: () => openOwnerScreen('/cai-dat') },
     { label: vi.more.support, sub: vi.more.supportSub, go: callSupport },

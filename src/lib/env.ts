@@ -9,10 +9,18 @@ export const ENV = {
   configured: url.length > 0 && anonKey.length > 0,
   /** Không có máy chủ → dữ liệu nằm trên máy (src/lib/localEngine.ts) */
   demo: !(url.length > 0 && anonKey.length > 0),
-  /** Không máy chủ + có dữ liệu mẫu, giả lập khách chuyển khoản (QA, xem thử). Bản phát hành đặt EXPO_PUBLIC_DEMO_SAMPLE=0 */
-  sample: !(url.length > 0 && anonKey.length > 0) && process.env.EXPO_PUBLIC_DEMO_SAMPLE !== '0',
+  /**
+   * Không máy chủ + có dữ liệu mẫu, giả lập khách chuyển khoản (QA, xem thử). CHỈ bật khi ghi rõ
+   * EXPO_PUBLIC_DEMO_SAMPLE=1: thiếu biến (ví dụ bản build trên máy của EAS) thì là bản thật, không bao giờ tự báo tiền về.
+   */
+  sample: !(url.length > 0 && anonKey.length > 0) && process.env.EXPO_PUBLIC_DEMO_SAMPLE === '1',
   /** Không máy chủ, dữ liệu thật của quán chỉ nằm trên máy này (cần sao lưu ra file) */
-  localOnly: !(url.length > 0 && anonKey.length > 0) && process.env.EXPO_PUBLIC_DEMO_SAMPLE === '0',
+  localOnly: !(url.length > 0 && anonKey.length > 0) && process.env.EXPO_PUBLIC_DEMO_SAMPLE !== '1',
+  /**
+   * Hóa đơn điện tử: chỉ khi có máy chủ (nối nhà cung cấp thật) hoặc bản dữ liệu mẫu (hóa đơn mẫu để QA).
+   * Bản lưu trên máy chưa nối nhà cung cấp nào → ẩn hẳn, không cho cấp "hóa đơn mẫu" có mã giống mã cơ quan thuế.
+   */
+  einvoice: (url.length > 0 && anonKey.length > 0) || process.env.EXPO_PUBLIC_DEMO_SAMPLE === '1',
   supabaseUrl: url || 'https://not-configured.invalid',
   supabaseAnonKey: anonKey || 'not-configured',
   supportPhone: process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? '',
