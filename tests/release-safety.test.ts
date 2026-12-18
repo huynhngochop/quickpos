@@ -5,9 +5,9 @@ import { attachStorage, createLocalClient, isSampleMode, setSampleMode } from '.
 // Bản phát hành (lưu trên máy): không dữ liệu mẫu khi thiếu biến, vào không cần số điện thoại,
 // không cấp hóa đơn mẫu, chủ quán đối soát được đơn chuyển khoản xác nhận tay.
 
-test('thiếu EXPO_PUBLIC_DEMO_SAMPLE = bản thật (không giả lập khách chuyển khoản)', () => {
-  // tsx --test không đặt biến này: mặc định phải là bản thật
-  assert.equal(process.env.EXPO_PUBLIC_DEMO_SAMPLE, undefined);
+test('chỉ EXPO_PUBLIC_DEMO_SAMPLE=1 mới bật dữ liệu mẫu (thiếu biến / "0" = bản thật)', () => {
+  // Máy tính: thiếu biến; CI build-apps: "0". Cả hai phải là bản thật
+  assert.notEqual(process.env.EXPO_PUBLIC_DEMO_SAMPLE, '1');
   assert.equal(isSampleMode(), false);
 });
 

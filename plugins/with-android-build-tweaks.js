@@ -38,6 +38,8 @@ function withKotlinGradlePlugin(config) {
 const SIZE_PROPS = {
   'android.enableMinifyInReleaseBuilds': 'true',
   'android.enableShrinkResourcesInReleaseBuilds': 'true',
+  // R8 cần nhiều bộ nhớ hơn mặc định 2 GB của template (thiếu thì "OutOfMemoryError: Java heap space")
+  'org.gradle.jvmargs': '-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8',
 };
 
 function withReleaseSizeProps(config) {
