@@ -291,6 +291,11 @@ appId: vn.quickpos.app
     visible: "Thông báo doanh thu / Tờ khai thuế năm"
     timeout: 10000
 - tapOn: { id: "form01-year-2026" }
+- scrollUntilVisible:
+    element:
+      id: "form01-taxpayer"
+    visibilityPercentage: 100
+    centerElement: true
 - tapOn: { id: "form01-taxpayer" }
 - inputText: "Nguyen Thi Ba"
 - runFlow: subflows/an-ban-phim.yaml
